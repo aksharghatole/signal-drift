@@ -44,6 +44,15 @@ var target: Target = null
 var freq: float = 50.0
 var amp: float = 50.0
 
+const FAINT_SIGNAL_FREQ := 0.0
+const FAINT_SIGNAL_AMP := 100.0
+const FAINT_SIGNAL_TOLERANCE := 1.0
+
+
+## Optional one-time discovery, independent of the campaign target.
+func matches_faint_signal() -> bool:
+	return absf(freq - FAINT_SIGNAL_FREQ) <= FAINT_SIGNAL_TOLERANCE and absf(amp - FAINT_SIGNAL_AMP) <= FAINT_SIGNAL_TOLERANCE
+
 
 ## Set the current puzzle.
 func set_target(f: float, a: float, tolerance: float) -> void:
