@@ -21,6 +21,7 @@ const COOLDOWN_SECONDS := 2.0
 
 var _radio: Radio = null
 var _cooldown_remaining: float = 0.0
+var _faint_signal_found := false
 
 
 func _ready() -> void:
@@ -97,6 +98,10 @@ func _on_lock_pressed() -> void:
 		Radio.LockResult.HIT:
 			_on_hit()
 		Radio.LockResult.MISS:
+			if not _faint_signal_found and _radio.matches_faint_signal():
+				_faint_signal_found = true
+				status_label.text = "…I thought this band was empty."
+				return
 			AudioManager.play_sfx("decode_fail")
 			status_label.text = "No signal at this position."
 		Radio.LockResult.NO_TARGET:
