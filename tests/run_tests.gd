@@ -39,6 +39,7 @@ func run_all() -> int:
 	_test_save_round_trip_and_erase()
 	_test_invalid_save_preserves_progress()
 	_test_signal_quality()
+	_test_faint_signal_target()
 	_test_rotary_controls()
 	_test_audio_streams()
 	_test_audio_preferences()
@@ -631,3 +632,19 @@ func _pass(msg: String) -> void:
 func _fail(msg: String) -> void:
 	_failures += 1
 	print("  [FAIL] %s" % msg)
+
+
+func _test_faint_signal_target() -> void:
+	var radio := RadioModel.new()
+	radio.freq = 0.0
+	radio.amp = 100.0
+	var exact := radio.matches_faint_signal()
+	radio.freq = 1.0
+	radio.amp = 99.0
+	var boundary := radio.matches_faint_signal()
+	radio.freq = 1.01
+	var outside := not radio.matches_faint_signal()
+	if exact and boundary and outside:
+		_pass("faint signal has a tight independent tuning window")
+	else:
+		_fail("faint signal tuning window is invalid")
