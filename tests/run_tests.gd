@@ -43,6 +43,7 @@ func run_all() -> int:
 	_test_rotary_controls()
 	_test_audio_streams()
 	_test_audio_preferences()
+	_test_ambient_mute_and_resume()
 
 	print("")
 	if _failures == 0:
@@ -621,6 +622,28 @@ func _test_audio_preferences() -> void:
 		_pass("master volume clamps and persists independently of progression")
 	else:
 		_fail("master volume persistence failed")
+
+
+func _test_ambient_mute_and_resume() -> void:
+	var script: GDScript = load("res://scripts/autoload/AudioManager.gd")
+	var manager: Node = script.new()
+	manager._current_screen = "radio_console"
+	manager._ambient = AudioStreamPlayer.new()
+	manager._ambient.stream = AudioManager.make_sound("ambient_hum")
+	manager.add_child(manager._ambient)
+	Engine.get_main_loop().root.add_child(manager)
+	manager.set_master_volume(0.0)
+	manager._on_screen_changed("radio_console")
+	var stays_muted: bool = not manager._ambient.playing
+	manager.set_master_volume(0.5)
+	var resumes: bool = manager._ambient.playing
+	manager.set_master_volume(0.0)
+	var stops_again: bool = not manager._ambient.playing
+	manager.free()
+	if stays_muted and resumes and stops_again:
+		_pass("ambient audio stays muted at zero and resumes only after volume is restored")
+	else:
+		_fail("ambient audio mute or resume behavior is incorrect")
 
 
 # --- helpers ---
