@@ -10,6 +10,7 @@ var _click: AudioStreamPlayer
 var _sfx: AudioStreamPlayer
 var _ambient: AudioStreamPlayer
 var _quality := 0.0
+var _current_screen := ""
 
 
 func _ready() -> void:
@@ -43,9 +44,10 @@ func _on_button_pressed() -> void:
 
 
 func _on_screen_changed(screen_name: String) -> void:
+	_current_screen = screen_name
 	if _ambient == null:
 		return
-	if screen_name == "radio_console":
+	if screen_name == "radio_console" and not is_zero_approx(master_volume):
 		if not _ambient.playing:
 			_ambient.play()
 	else:
@@ -70,6 +72,10 @@ func _apply_volume() -> void:
 				player.stop()
 	if _ambient != null:
 		_ambient.volume_db = linear_to_db(maxf(master_volume * lerpf(0.48, 0.14, _quality), 0.0001))
+		if is_zero_approx(master_volume):
+			_ambient.stop()
+		elif _current_screen == "radio_console" and not _ambient.playing:
+			_ambient.play()
 
 
 
