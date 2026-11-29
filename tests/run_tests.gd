@@ -630,6 +630,7 @@ func _test_ambient_mute_and_resume() -> void:
 	manager._current_screen = "radio_console"
 	manager._ambient = AudioStreamPlayer.new()
 	manager._ambient.stream = AudioManager.make_sound("ambient_hum")
+	manager.add_child(manager._ambient)
 	Engine.get_main_loop().root.add_child(manager)
 	manager.set_master_volume(0.0)
 	manager._on_screen_changed("radio_console")
