@@ -22,6 +22,7 @@ func _ready() -> void:
 func _on_volume_changed(value: float) -> void:
 	AudioManager.set_master_volume(value / 100.0)
 	volume_label.text = "MASTER VOLUME  %d%%" % int(round(value))
+	AudioManager.save_preferences()
 
 
 func _on_erase_pressed() -> void:
