@@ -6,6 +6,7 @@ extends Control
 @onready var confirmation: ConfirmationDialog = $EraseConfirmation
 @onready var volume_slider: HSlider = $VBox/VolumeSlider
 @onready var volume_label: Label = $VBox/VolumeLabel
+@onready var reduced_motion_toggle: CheckButton = $VBox/ReducedMotionToggle
 
 
 func _ready() -> void:
@@ -17,11 +18,18 @@ func _ready() -> void:
 	volume_slider.set_value_no_signal(AudioManager.master_volume * 100.0)
 	volume_label.text = "MASTER VOLUME  %d%%" % int(round(volume_slider.value))
 	volume_slider.value_changed.connect(_on_volume_changed)
+	reduced_motion_toggle.set_pressed_no_signal(AudioManager.reduced_motion)
+	reduced_motion_toggle.toggled.connect(_on_reduced_motion_toggled)
 
 
 func _on_volume_changed(value: float) -> void:
 	AudioManager.set_master_volume(value / 100.0)
 	volume_label.text = "MASTER VOLUME  %d%%" % int(round(value))
+	AudioManager.save_preferences()
+
+
+func _on_reduced_motion_toggled(enabled: bool) -> void:
+	AudioManager.reduced_motion = enabled
 	AudioManager.save_preferences()
 
 

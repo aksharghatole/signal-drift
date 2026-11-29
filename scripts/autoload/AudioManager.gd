@@ -5,6 +5,7 @@ const DEFAULT_VOLUME := 0.7
 const DURATIONS := {"ui_click": 0.065, "decode_success": 0.55, "decode_fail": 0.25, "ambient_hum": 4.0}
 var settings_path := "user://audio.cfg"
 var master_volume := DEFAULT_VOLUME
+var reduced_motion := false
 var _effects: Dictionary = {}
 var _click: AudioStreamPlayer
 var _sfx: AudioStreamPlayer
@@ -82,6 +83,7 @@ func _apply_volume() -> void:
 func save_preferences() -> bool:
 	var config := ConfigFile.new()
 	config.set_value("audio", "master_volume", master_volume)
+	config.set_value("accessibility", "reduced_motion", reduced_motion)
 	return config.save(settings_path) == OK
 
 
@@ -90,6 +92,7 @@ func load_preferences() -> void:
 	if config.load(settings_path) != OK:
 		set_master_volume(DEFAULT_VOLUME)
 		return
+	reduced_motion = bool(config.get_value("accessibility", "reduced_motion", false))
 	var saved: Variant = config.get_value("audio", "master_volume", DEFAULT_VOLUME)
 	if (saved is float or saved is int) and is_finite(float(saved)):
 		set_master_volume(float(saved))

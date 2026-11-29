@@ -16,6 +16,10 @@ func set_values(freq: float, amp: float, quality: float = 0.0) -> void:
 
 
 func _process(delta: float) -> void:
+	if AudioManager.reduced_motion:
+		_display_quality = _quality
+		queue_redraw()
+		return
 	_phase = fmod(_phase + delta * 2.0, TAU)
 	_display_quality = lerpf(_display_quality, _quality, 1.0 - exp(-delta * 9.0))
 	queue_redraw()
