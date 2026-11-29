@@ -44,6 +44,7 @@ func run_all() -> int:
 	_test_audio_streams()
 	_test_audio_preferences()
 	_test_settings_volume_persists_immediately()
+	_test_reduced_motion_preference_persists()
 	_test_ambient_mute_and_resume()
 
 	print("")
@@ -646,6 +647,26 @@ func _test_settings_volume_persists_immediately() -> void:
 		_pass("settings persist master volume as soon as it changes")
 	else:
 		_fail("settings volume change was not persisted immediately")
+
+
+func _test_reduced_motion_preference_persists() -> void:
+	var script: GDScript = load("res://scripts/autoload/AudioManager.gd")
+	var writer: Node = script.new()
+	var test_path := "user://reduced_motion_test_%d.cfg" % Time.get_ticks_usec()
+	writer.settings_path = test_path
+	writer.reduced_motion = true
+	writer.save_preferences()
+	var reader: Node = script.new()
+	reader.settings_path = test_path
+	reader.load_preferences()
+	var persisted: bool = reader.reduced_motion
+	reader.free()
+	writer.free()
+	DirAccess.remove_absolute(test_path)
+	if persisted:
+		_pass("reduced motion preference persists")
+	else:
+		_fail("reduced motion preference did not persist")
 
 
 func _test_ambient_mute_and_resume() -> void:
