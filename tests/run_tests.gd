@@ -43,6 +43,7 @@ func run_all() -> int:
 	_test_rotary_controls()
 	_test_audio_streams()
 	_test_audio_preferences()
+	_test_settings_volume_persists_immediately()
 	_test_ambient_mute_and_resume()
 
 	print("")
@@ -622,6 +623,29 @@ func _test_audio_preferences() -> void:
 		_pass("master volume clamps and persists independently of progression")
 	else:
 		_fail("master volume persistence failed")
+
+
+func _test_settings_volume_persists_immediately() -> void:
+	var scene: PackedScene = load("res://scenes/Settings.tscn")
+	var settings: Node = scene.instantiate()
+	Engine.get_main_loop().root.add_child(settings)
+	var previous_path: String = AudioManager.settings_path
+	var test_path := "user://settings_volume_test_%d.cfg" % Time.get_ticks_usec()
+	AudioManager.settings_path = test_path
+	settings._on_volume_changed(35.0)
+	var reader_script: GDScript = load("res://scripts/autoload/AudioManager.gd")
+	var reader: Node = reader_script.new()
+	reader.settings_path = test_path
+	reader.load_preferences()
+	var persisted := is_equal_approx(reader.master_volume, 0.35)
+	reader.free()
+	DirAccess.remove_absolute(test_path)
+	AudioManager.settings_path = previous_path
+	settings.free()
+	if persisted:
+		_pass("settings persist master volume as soon as it changes")
+	else:
+		_fail("settings volume change was not persisted immediately")
 
 
 func _test_ambient_mute_and_resume() -> void:
