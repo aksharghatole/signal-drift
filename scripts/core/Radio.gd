@@ -72,12 +72,22 @@ func try_lock() -> LockResult:
 		return LockResult.HIT
 	return LockResult.MISS
 
-## Feedback uses worst-axis distance, so both controls must be tuned.
-## Exact target gives 1.0; inside tolerance always gives at least 0.85.
+## Feedback reflects both axes instead of flattening the less-misaligned dial.
+## Exact target gives 1.0; the lock boundary remains continuous and readable.
 func signal_quality() -> float:
 	if target == null:
 		return 0.0
-	var distance := maxf(absf(freq - target.freq), absf(amp - target.amp))
-	if distance <= target.tolerance:
-		return 1.0 - 0.15 * distance / maxf(target.tolerance, 0.001)
-	return 0.85 * exp(-(distance - target.tolerance) / 18.0)
+	var tolerance := maxf(target.tolerance, 0.001)
+	var freq_error := absf(freq - target.freq)
+	var amp_error := absf(amp - target.amp)
+	var within_window := freq_error <= tolerance and amp_error <= tolerance
+	var nearest_freq_error := minf(freq_error, tolerance)
+	var nearest_amp_error := minf(amp_error, tolerance)
+	var nearest_distance := sqrt(pow(nearest_freq_error / tolerance, 2.0)
+		+ pow(nearest_amp_error / tolerance, 2.0)) / sqrt(2.0)
+	if within_window:
+		return 1.0 - 0.15 * nearest_distance
+	var outside_freq := maxf(freq_error - tolerance, 0.0)
+	var outside_amp := maxf(amp_error - tolerance, 0.0)
+	var outside_distance := sqrt(pow(outside_freq, 2.0) + pow(outside_amp, 2.0))
+	return (1.0 - 0.15 * nearest_distance) * exp(-outside_distance / (tolerance * 3.6))
