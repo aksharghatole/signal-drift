@@ -25,6 +25,12 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
+func signal_color(quality: float) -> Color:
+	if AudioManager.colorblind_palette:
+		return Color("#f2c14e").lerp(Color("#4ea5ff"), clampf(quality, 0.0, 1.0))
+	return Color("#b88d57").lerp(Color("#8ce8c5"), clampf(quality, 0.0, 1.0))
+
+
 func _draw() -> void:
 	if size.x < 32.0 or size.y < 32.0:
 		return
@@ -46,7 +52,7 @@ func _draw() -> void:
 		var interference := (sin(t * 113.0 + _phase * 5.0) + sin(t * 251.0 - _phase * 7.0)) * 0.09 * (1.0 - _display_quality)
 		var y := size.y * 0.5 - (signal_value + interference) * span.y
 		points.append(Vector2(inset.x + t * span.x, clampf(y, inset.y, size.y - inset.y)))
-	var ink := Color("#b88d57").lerp(Color("#8ce8c5"), _display_quality)
+	var ink := signal_color(_display_quality)
 	draw_polyline(points, Color(ink, 0.12), 9.0, true)
 	draw_polyline(points, Color(ink, 0.30), 4.0, true)
 	draw_polyline(points, ink, 1.8, true)
