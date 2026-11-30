@@ -43,6 +43,12 @@ max_value = 100.0
 step = 1.0
 value = 70.0
 
+[node name="ColorblindPaletteToggle" type="CheckButton" parent="VBox"]
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+text = "Blue/amber waveform colors"
+horizontal_alignment = 1
+
 [node name="ReducedMotionToggle" type="CheckButton" parent="VBox"]
 custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
