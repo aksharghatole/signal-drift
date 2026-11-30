@@ -7,6 +7,7 @@ extends Control
 @onready var volume_slider: HSlider = $VBox/VolumeSlider
 @onready var volume_label: Label = $VBox/VolumeLabel
 @onready var reduced_motion_toggle: CheckButton = $VBox/ReducedMotionToggle
+@onready var colorblind_toggle: CheckButton = $VBox/ColorblindPaletteToggle
 
 
 func _ready() -> void:
@@ -19,7 +20,9 @@ func _ready() -> void:
 	volume_label.text = "MASTER VOLUME  %d%%" % int(round(volume_slider.value))
 	volume_slider.value_changed.connect(_on_volume_changed)
 	reduced_motion_toggle.set_pressed_no_signal(AudioManager.reduced_motion)
+	colorblind_toggle.set_pressed_no_signal(AudioManager.colorblind_palette)
 	reduced_motion_toggle.toggled.connect(_on_reduced_motion_toggled)
+	colorblind_toggle.toggled.connect(_on_colorblind_palette_toggled)
 
 
 func _on_volume_changed(value: float) -> void:
@@ -30,6 +33,11 @@ func _on_volume_changed(value: float) -> void:
 
 func _on_reduced_motion_toggled(enabled: bool) -> void:
 	AudioManager.reduced_motion = enabled
+	AudioManager.save_preferences()
+
+
+func _on_colorblind_palette_toggled(enabled: bool) -> void:
+	AudioManager.colorblind_palette = enabled
 	AudioManager.save_preferences()
 
 
