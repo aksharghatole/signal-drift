@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 6155)
-Total output lines: 750
-
 extends RefCounted
 const RadioModel := preload("res://scripts/core/Radio.gd")
 ## run_tests.gd
@@ -289,7 +286,250 @@ func _test_all_sub_screen_back_buttons_resolve() -> void:
 		"RadioConsole": "res://scenes/RadioConsole.tscn",
 		"MessageView":  "res://scenes/MessageView.tscn",
 		"Codex":        "res://scenes/Codex.tscn",
-		"Settings":     "res://scenes/Settings.tscn"…2155 tokens truncated…son" % Time.get_ticks_usec()
+		"Settings":     "res://scenes/Settings.tscn",
+	}
+
+	var missing: Array[String] = []
+	for screen_name in screen_scripts.keys():
+		var path: String = screen_scripts[screen_name]
+		if not ResourceLoader.exists(path):
+			missing.append("%s (file missing)" % screen_name)
+			continue
+		var scene: PackedScene = load(path)
+		if scene == null:
+			missing.append("%s (load failed)" % screen_name)
+			continue
+		var instance: Node = scene.instantiate()
+		if instance == null:
+			missing.append("%s (instantiate failed)" % screen_name)
+			continue
+		if instance.get_node_or_null("VBox/BackButton") == null:
+			missing.append("%s ($VBox/BackButton)" % screen_name)
+		instance.free()
+
+	if missing.is_empty():
+		_pass("all 4 sub-screen scripts' @onready paths resolve")
+	else:
+		_fail("broken @onready paths: %s" % ", ".join(missing))
+
+
+func _test_radio_lock_result_no_target() -> void:
+	var radio: RefCounted = _new_radio()
+	if radio == null:
+		_fail("cannot instantiate Radio")
+		return
+
+	var result: int = radio.try_lock()
+	if result == radio.LockResult.NO_TARGET:
+		_pass("Radio: try_lock with no target returns NO_TARGET")
+	else:
+		_fail("Radio: expected NO_TARGET, got %d" % result)
+
+
+func _test_radio_lock_result_hit() -> void:
+	var radio: RefCounted = _new_radio()
+	if radio == null:
+		_fail("cannot instantiate Radio")
+		return
+
+	radio.set_target(40.0, 60.0, 5.0)
+	radio.freq = 40.0
+	radio.amp = 60.0
+
+	var result: int = radio.try_lock()
+	if result == radio.LockResult.HIT:
+		_pass("Radio: exact-match lock returns HIT")
+	else:
+		_fail("Radio: expected HIT, got %d" % result)
+
+
+func _test_radio_lock_result_miss() -> void:
+	var radio: RefCounted = _new_radio()
+	if radio == null:
+		_fail("cannot instantiate Radio")
+		return
+
+	radio.set_target(40.0, 60.0, 5.0)
+	radio.freq = 10.0
+	radio.amp = 60.0
+
+	var result: int = radio.try_lock()
+	if result == radio.LockResult.MISS:
+		_pass("Radio: out-of-tolerance lock returns MISS")
+	else:
+		_fail("Radio: expected MISS, got %d" % result)
+
+
+func _test_radio_lock_result_on_tolerance_boundary() -> void:
+	var radio: RefCounted = _new_radio()
+	if radio == null:
+		_fail("cannot instantiate Radio")
+		return
+
+	radio.set_target(40.0, 60.0, 5.0)
+	radio.freq = 45.0
+	radio.amp = 55.0
+
+	var result: int = radio.try_lock()
+	if result == radio.LockResult.HIT:
+		_pass("Radio: boundary lock returns HIT (inclusive tolerance)")
+	else:
+		_fail("Radio: expected HIT at boundary, got %d" % result)
+
+
+func _new_radio() -> RefCounted:
+	var radio_script: GDScript = load("res://scripts/core/Radio.gd")
+	if radio_script == null:
+		return null
+	return radio_script.new()
+
+
+# ---------------------------------------------------------------------------
+# M5 tests
+# ---------------------------------------------------------------------------
+
+func _test_messages_json_exists_and_parses() -> void:
+	var path := "res://data/messages.json"
+	if not FileAccess.file_exists(path):
+		_fail("messages.json missing at %s" % path)
+		return
+
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		_fail("cannot open messages.json")
+		return
+
+	var text := file.get_as_text()
+	file.close()
+
+	var parsed = JSON.parse_string(text)
+	if parsed == null or typeof(parsed) != TYPE_DICTIONARY:
+		_fail("messages.json is not a valid JSON object")
+		return
+
+	if not parsed.has("messages") or typeof(parsed["messages"]) != TYPE_ARRAY:
+		_fail("messages.json missing 'messages' array")
+		return
+
+	if parsed["messages"].size() < 3:
+		_fail("messages.json has %d messages (expected >= 3)" % parsed["messages"].size())
+		return
+
+	_pass("messages.json parses and has %d messages" % parsed["messages"].size())
+
+
+func _test_messages_have_required_fields() -> void:
+	var path := "res://data/messages.json"
+	if not FileAccess.file_exists(path):
+		_fail("messages.json missing")
+		return
+
+	var file := FileAccess.open(path, FileAccess.READ)
+	var text := file.get_as_text()
+	file.close()
+
+	var parsed = JSON.parse_string(text)
+	var messages: Array = parsed.get("messages", [])
+
+	var required := ["id", "title", "body", "target_freq", "target_amp", "tolerance"]
+	var broken: Array[String] = []
+
+	for i in messages.size():
+		var m: Dictionary = messages[i]
+		for field in required:
+			if not m.has(field):
+				broken.append("msg[%d] missing '%s'" % [i, field])
+
+	if broken.is_empty():
+		_pass("all %d messages have required fields" % messages.size())
+	else:
+		_fail("broken messages: %s" % ", ".join(broken))
+
+
+func _test_message_db_autoload_registered() -> void:
+	var autoload_setting: String = ProjectSettings.get_setting("autoload/MessageDB", "")
+	if autoload_setting.begins_with("*") and autoload_setting.contains("MessageDB.gd"):
+		_pass("MessageDB is registered as an autoload")
+	else:
+		_fail("MessageDB autoload not registered (got '%s')" % autoload_setting)
+
+
+# ---------------------------------------------------------------------------
+# M6 tests
+# ---------------------------------------------------------------------------
+
+func _test_progression_unlocks_and_completion() -> void:
+	MessageDB.reset()
+	var initial_ok: bool = MessageDB.get_unlocked_bands() == ["band_a"] and MessageDB.get_current().get("id") == "msg_001"
+	var locked_rejected: bool = not MessageDB.record_decode("msg_003")
+	var first_ok: bool = MessageDB.record_decode("msg_001")
+	var duplicate_rejected: bool = not MessageDB.record_decode("msg_001")
+	var still_locked: bool = MessageDB.get_unlocked_bands() == ["band_a"] and MessageDB.get_current().get("id") == "msg_002"
+	var second_ok: bool = MessageDB.record_decode("msg_002")
+	var unlocked: bool = MessageDB.get_unlocked_bands() == ["band_a", "band_b"] and MessageDB.get_current().get("id") == "msg_003"
+	var last_ok: bool = MessageDB.record_decode("msg_003")
+	var complete: bool = MessageDB.get_current().is_empty() and MessageDB.get_decoded_ids().size() == 3 and MessageDB.get_last_decoded().get("id") == "msg_003"
+	MessageDB.reset()
+	var reset_ok: bool = MessageDB.get_decoded_ids().is_empty() and MessageDB.get_last_decoded().is_empty()
+	if initial_ok and locked_rejected and first_ok and duplicate_rejected and still_locked and second_ok and unlocked and last_ok and complete and reset_ok:
+		_pass("progression unlocks bands, rejects invalid decodes, completes and resets")
+	else:
+		_fail("progression unlock or decode invariant violated")
+
+
+func _test_codex_shows_only_decoded_messages() -> void:
+	MessageDB.reset()
+	var scene: PackedScene = load("res://scenes/Codex.tscn")
+	var codex: Node = scene.instantiate()
+	Engine.get_main_loop().root.add_child(codex)
+	var entries: VBoxContainer = codex.get_node("VBox/Scroll/Entries")
+	var summary: Label = codex.get_node("VBox/Summary")
+	var empty_ok: bool = entries.get_child_count() == 1 and summary.text.begins_with("0 /")
+	MessageDB.record_decode("msg_001")
+	codex.populate()
+	var filled_ok: bool = entries.get_child_count() == 3 and summary.text.begins_with("1 /")
+	if filled_ok:
+		filled_ok = entries.get_child(0).text.contains("First Contact") and not entries.get_child(1).text.contains("canned goods")
+	codex.free()
+	MessageDB.reset()
+	if empty_ok and filled_ok:
+		_pass("Codex displays only decoded messages and handles empty state")
+	else:
+		_fail("Codex contents do not match decoded messages")
+
+
+func _test_save_round_trip_and_erase() -> void:
+	MessageDB.reset()
+	var manager_script: GDScript = load("res://scripts/autoload/SaveManager.gd")
+	var writer: Node = manager_script.new()
+	writer.save_path = "user://signal_drift_test_%d.json" % Time.get_ticks_usec()
+	var reader: Node = manager_script.new()
+	reader.save_path = writer.save_path
+	writer._on_game_started()
+	var initial_ok: bool = writer.has_session() and FileAccess.file_exists(writer.save_path)
+	MessageDB.record_decode("msg_001")
+	MessageDB.record_decode("msg_002")
+	var saved: bool = writer.save()
+	MessageDB.reset()
+	var loaded: bool = reader.load_progress()
+	var restored: bool = reader.has_session() and MessageDB.get_decoded_ids() == ["msg_001", "msg_002"] and MessageDB.get_current().get("id") == "msg_003"
+	var erased: bool = reader.erase()
+	var clean: bool = not FileAccess.file_exists(reader.save_path) and not reader.has_session() and MessageDB.get_decoded_ids().is_empty()
+	writer.free()
+	reader.free()
+	MessageDB.reset()
+	if initial_ok and saved and loaded and restored and erased and clean:
+		_pass("save round trip restores unlocks and erase removes progress")
+	else:
+		_fail("save round trip or erase failed")
+
+
+func _test_invalid_save_preserves_progress() -> void:
+	MessageDB.reset()
+	MessageDB.record_decode("msg_001")
+	var manager_script: GDScript = load("res://scripts/autoload/SaveManager.gd")
+	var manager: Node = manager_script.new()
+	manager.save_path = "user://signal_drift_invalid_%d.json" % Time.get_ticks_usec()
 	var rejected: bool = true
 	for payload in ["not json", '{"version":999,"decoded_ids":[]}', '{"version":1,"decoded_ids":["msg_001","msg_003"]}', '{"version":1,"decoded_ids":["msg_001","msg_001"]}']:
 		var file := FileAccess.open(manager.save_path, FileAccess.WRITE)
@@ -318,14 +558,14 @@ func _test_signal_quality() -> void:
 	var far := radio.signal_quality()
 	radio.freq = 38.0
 	radio.amp = 50.0
-	var freq_close := radio.signal_quality()
+	var both_misaligned := radio.signal_quality()
 	radio.freq = 40.0
-	var freq_aligned := radio.signal_quality()
+	var one_axis_aligned := radio.signal_quality()
 	radio.amp = 55.0
 	var edge := radio.signal_quality()
 	radio.amp = 60.0
 	var exact := radio.signal_quality()
-	if no_target and far < freq_close and freq_close < freq_aligned and freq_aligned < edge and edge < exact and is_equal_approx(exact, 1.0):
+	if no_target and far < both_misaligned and both_misaligned < one_axis_aligned and one_axis_aligned < edge and edge < exact and is_equal_approx(exact, 1.0):
 		_pass("signal feedback responds to both axes, including the less-misaligned dial")
 	else:
 		_fail("signal quality does not respond to both tuning axes")
