@@ -43,6 +43,13 @@ See the Issues page for the roadmap and open work.
     # Open in the editor
     # Requires local Godot 4.3. Point it at this folder, open project.godot.
 
+## Android test builds
+
+The Android APK workflow produces a signed debug APK on relevant pull requests,
+version tags, or manual runs. Download the `signal-drift-debug` artifact from
+GitHub Actions. See [Android build and device testing](docs/android-build.md)
+for installation, export setup and signing limitations.
+
 ## Project structure
 
     assets/         fonts, audio, icon

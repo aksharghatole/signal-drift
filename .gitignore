@@ -2,7 +2,7 @@
 .godot/
 .import/
 export.cfg
-export_presets.cfg
+# Export presets are shared; keep credentials in local editor settings.
 
 # Godot-specific ignores
 *.translation
