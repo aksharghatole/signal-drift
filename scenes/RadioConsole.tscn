@@ -41,8 +41,9 @@ script = ExtResource("2_wave")
 [node name="SignalLabel" type="Label" parent="VBox"]
 layout_mode = 2
 horizontal_alignment = 1
+autowrap_mode = 2
 theme_override_font_sizes/font_size = 18
-text = "SCANNING"
+text = "FREQUENCY: SEARCHING   AMPLITUDE: SEARCHING"
 
 [node name="SignalMeter" type="ProgressBar" parent="VBox"]
 custom_minimum_size = Vector2(0, 12)

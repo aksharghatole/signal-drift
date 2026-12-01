@@ -81,12 +81,10 @@ func _update_feedback() -> void:
 	signal_meter.value = quality * 100.0
 	if _radio.target == null:
 		signal_label.text = "NO ACTIVE SIGNAL"
-	elif _radio.try_lock() == Radio.LockResult.HIT:
-		signal_label.text = "SIGNAL ALIGNED • LOCK READY"
-	elif quality > 0.55:
-		signal_label.text = "SIGNAL NEARBY"
 	else:
-		signal_label.text = "SCANNING • INTERFERENCE"
+		var frequency_status := "IN RANGE" if _radio.frequency_in_lock_range() else "SEARCHING"
+		var amplitude_status := "IN RANGE" if _radio.amplitude_in_lock_range() else "SEARCHING"
+		signal_label.text = "FREQUENCY: %s   AMPLITUDE: %s" % [frequency_status, amplitude_status]
 
 
 func _on_lock_pressed() -> void:
