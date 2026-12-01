@@ -556,17 +556,19 @@ func _test_signal_quality() -> void:
 	radio.freq = 0.0
 	radio.amp = 0.0
 	var far := radio.signal_quality()
-	radio.freq = 40.0
+	radio.freq = 38.0
 	radio.amp = 50.0
-	var near := radio.signal_quality()
+	var both_misaligned := radio.signal_quality()
+	radio.freq = 40.0
+	var one_axis_aligned := radio.signal_quality()
 	radio.amp = 55.0
 	var edge := radio.signal_quality()
 	radio.amp = 60.0
 	var exact := radio.signal_quality()
-	if no_target and far < near and near < edge and edge < exact and is_equal_approx(exact, 1.0):
-		_pass("signal feedback improves on both axes")
+	if no_target and far < both_misaligned and both_misaligned < one_axis_aligned and one_axis_aligned < edge and edge < exact and is_equal_approx(exact, 1.0):
+		_pass("signal feedback responds to both axes, including the less-misaligned dial")
 	else:
-		_fail("signal quality does not track distance")
+		_fail("signal quality does not respond to both tuning axes")
 
 
 func _test_rotary_controls() -> void:
