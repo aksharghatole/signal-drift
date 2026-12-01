@@ -7,6 +7,7 @@ var settings_path := "user://audio.cfg"
 var master_volume := DEFAULT_VOLUME
 var reduced_motion := false
 var colorblind_palette := false
+var large_reading_text := false
 var _effects: Dictionary = {}
 var _click: AudioStreamPlayer
 var _sfx: AudioStreamPlayer
@@ -86,16 +87,22 @@ func save_preferences() -> bool:
 	config.set_value("audio", "master_volume", master_volume)
 	config.set_value("accessibility", "reduced_motion", reduced_motion)
 	config.set_value("accessibility", "colorblind_palette", colorblind_palette)
+	config.set_value("accessibility", "large_reading_text", large_reading_text)
 	return config.save(settings_path) == OK
 
 
 func load_preferences() -> void:
 	var config := ConfigFile.new()
 	if config.load(settings_path) != OK:
+		reduced_motion = false
+		colorblind_palette = false
+		large_reading_text = false
 		set_master_volume(DEFAULT_VOLUME)
 		return
 	reduced_motion = bool(config.get_value("accessibility", "reduced_motion", false))
 	colorblind_palette = bool(config.get_value("accessibility", "colorblind_palette", false))
+	var reading_value: Variant = config.get_value("accessibility", "large_reading_text", false)
+	large_reading_text = reading_value if reading_value is bool else false
 	var saved: Variant = config.get_value("audio", "master_volume", DEFAULT_VOLUME)
 	if (saved is float or saved is int) and is_finite(float(saved)):
 		set_master_volume(float(saved))

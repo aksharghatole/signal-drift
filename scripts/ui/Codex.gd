@@ -20,17 +20,19 @@ func populate() -> void:
 	if messages.is_empty():
 		var empty := Label.new()
 		empty.text = "No transmissions decoded yet. Return to the radio to search."
+		empty.add_theme_font_size_override("font_size", 26 if AudioManager.large_reading_text else 20)
 		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		entries.add_child(empty)
 		return
 	for message in messages:
 		var heading := Label.new()
 		heading.text = "%s — %s" % [str(message.get("band", "")).replace("_", " ").to_upper(), message.get("title", "Untitled")]
-		heading.add_theme_font_size_override("font_size", 24)
+		heading.add_theme_font_size_override("font_size", 30 if AudioManager.large_reading_text else 24)
 		heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		entries.add_child(heading)
 		var body := Label.new()
 		body.text = message.get("body", "")
+		body.add_theme_font_size_override("font_size", 26 if AudioManager.large_reading_text else 20)
 		body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		entries.add_child(body)
 		entries.add_child(HSeparator.new())
