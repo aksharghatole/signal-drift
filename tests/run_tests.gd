@@ -48,6 +48,8 @@ func run_all() -> int:
 	_test_reduced_motion_preference_persists()
 	_test_colorblind_palette_preference_persists()
 	_test_ambient_mute_and_resume()
+	_test_reading_preference()
+	_test_accessible_message_reveal()
 
 	print("")
 	if _failures == 0:
@@ -743,6 +745,61 @@ func _test_ambient_mute_and_resume() -> void:
 		_pass("ambient audio stays muted at zero and resumes only after volume is restored")
 	else:
 		_fail("ambient audio mute or resume behavior is incorrect")
+
+
+func _test_reading_preference() -> void:
+	var script: GDScript = load("res://scripts/autoload/AudioManager.gd")
+	var writer: Node = script.new()
+	var reader: Node = script.new()
+	var path := "user://reading_test_%d.cfg" % Time.get_ticks_usec()
+	writer.settings_path = path
+	reader.settings_path = path
+	writer.large_reading_text = true
+	var saved: bool = writer.save_preferences()
+	reader.load_preferences()
+	var restored: bool = reader.large_reading_text
+	DirAccess.remove_absolute(path)
+	reader.load_preferences()
+	var default_ok: bool = not reader.large_reading_text
+	writer.free()
+	reader.free()
+	if saved and restored and default_ok:
+		_pass("large reading text persists and defaults safely")
+	else:
+		_fail("reading text preference invalid")
+
+
+func _test_accessible_message_reveal() -> void:
+	var old_motion: bool = AudioManager.reduced_motion
+	var old_text: bool = AudioManager.large_reading_text
+	MessageDB.reset()
+	MessageDB.record_decode("msg_001")
+	AudioManager.reduced_motion = true
+	AudioManager.large_reading_text = true
+	var scene: PackedScene = load("res://scenes/MessageView.tscn")
+	var view: Node = scene.instantiate()
+	Engine.get_main_loop().root.add_child(view)
+	var body: Label = view.get_node("VBox/BodyScroll/BodyLabel")
+	var reveal: Button = view.get_node("VBox/RevealButton")
+	var instant: bool = body.visible_characters == -1 and reveal.disabled and body.get_theme_font_size("font_size") == 26
+	view.free()
+	AudioManager.reduced_motion = false
+	AudioManager.large_reading_text = false
+	view = scene.instantiate()
+	Engine.get_main_loop().root.add_child(view)
+	body = view.get_node("VBox/BodyScroll/BodyLabel")
+	reveal = view.get_node("VBox/RevealButton")
+	var animates: bool = body.visible_characters == 0 and not reveal.disabled
+	reveal.pressed.emit()
+	var skipped: bool = body.visible_characters == -1 and reveal.disabled
+	view.free()
+	AudioManager.reduced_motion = old_motion
+	AudioManager.large_reading_text = old_text
+	MessageDB.reset()
+	if instant and animates and skipped:
+		_pass("reduced motion shows full message; animated reveal can be skipped")
+	else:
+		_fail("accessible message reveal failed")
 
 
 # --- helpers ---

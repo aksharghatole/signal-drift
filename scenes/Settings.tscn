@@ -52,7 +52,13 @@ horizontal_alignment = 1
 [node name="ReducedMotionToggle" type="CheckButton" parent="VBox"]
 custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
-text = "Reduce waveform motion"
+text = "Reduce motion and text animation"
+horizontal_alignment = 1
+
+[node name="LargeReadingTextToggle" type="CheckButton" parent="VBox"]
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+text = "Larger transmission text"
 horizontal_alignment = 1
 
 [node name="Status" type="Label" parent="VBox"]

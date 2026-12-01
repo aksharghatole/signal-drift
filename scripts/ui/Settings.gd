@@ -8,6 +8,7 @@ extends Control
 @onready var volume_label: Label = $VBox/VolumeLabel
 @onready var reduced_motion_toggle: CheckButton = $VBox/ReducedMotionToggle
 @onready var colorblind_toggle: CheckButton = $VBox/ColorblindPaletteToggle
+@onready var large_text_toggle: CheckButton = $VBox/LargeReadingTextToggle
 
 
 func _ready() -> void:
@@ -23,6 +24,8 @@ func _ready() -> void:
 	colorblind_toggle.set_pressed_no_signal(AudioManager.colorblind_palette)
 	reduced_motion_toggle.toggled.connect(_on_reduced_motion_toggled)
 	colorblind_toggle.toggled.connect(_on_colorblind_palette_toggled)
+	large_text_toggle.set_pressed_no_signal(AudioManager.large_reading_text)
+	large_text_toggle.toggled.connect(_on_large_text_toggled)
 
 
 func _on_volume_changed(value: float) -> void:
@@ -38,6 +41,11 @@ func _on_reduced_motion_toggled(enabled: bool) -> void:
 
 func _on_colorblind_palette_toggled(enabled: bool) -> void:
 	AudioManager.colorblind_palette = enabled
+	AudioManager.save_preferences()
+
+
+func _on_large_text_toggled(enabled: bool) -> void:
+	AudioManager.large_reading_text = enabled
 	AudioManager.save_preferences()
 
 

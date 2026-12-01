@@ -15,6 +15,9 @@ an instrument-inspired dark theme. Frequency and amplitude alignment are reporte
 separately as `IN RANGE` or `SEARCHING`; the receiver never reveals exact target values. Original synthesized receiver hum, UI clicks,
 and lock tones work offline; master volume is adjustable in Settings.
 Audio is generated as PCM at runtime instead of shipping external OGG assets.
+Settings also offers larger transmission text, reduced motion (including instant
+message reveal), and an alternate waveform palette. Animated messages can be
+revealed immediately using Show full message.
 
 See the Issues page for the roadmap and open work.
 
