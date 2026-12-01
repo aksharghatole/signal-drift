@@ -25,6 +25,7 @@ permissions:
 
 jobs:
   build-apk:
+    environment: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && 'android-production' || 'android-ci' }}
     runs-on: ubuntu-22.04
     timeout-minutes: 20
     env:
@@ -115,6 +116,9 @@ jobs:
           if grep -q 'SCRIPT ERROR:' /tmp/android-tests.log; then exit 1; fi
           grep -q 'ALL TESTS PASSED' /tmp/android-tests.log
 
+      - name: Test upgrade compatibility guard
+        run: bash tests/test-android-upgrade.sh
+
       - name: Assign Android version and package identity
         shell: bash
         env:
@@ -133,7 +137,7 @@ jobs:
         shell: bash
         env:
           PRODUCTION: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
-          RELEASE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          RELEASE_PASSWORD: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
         run: |
           set -euo pipefail
           mkdir -p build

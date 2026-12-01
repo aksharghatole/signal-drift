@@ -27,6 +27,11 @@ key. Create and securely back up your own key outside this repository. Use
 the same alias `signal-drift` and same key/store password. Do not commit
 the keystore, password, or base64 encoding.
 
+First open repository Settings > Environments and create `android-production`.
+Under Deployment branches and tags, select Selected branches and tags and
+allow only the branch `main` (no tags). Do not store signing secrets in the
+`android-ci` environment or at repository scope.
+
 On Windows, with JDK 17 and GitHub CLI installed, open PowerShell:
 
 ```powershell
@@ -35,8 +40,8 @@ $key = Join-Path $HOME "signal-drift-release.jks"
 if (Test-Path $key) { throw "Existing key found. Do not overwrite it." }
 keytool -genkeypair -storetype JKS -keystore $key -alias signal-drift -keyalg RSA -keysize 3072 -validity 10000
 if ($LASTEXITCODE -ne 0) { throw "Key generation failed." }
-[Convert]::ToBase64String([IO.File]::ReadAllBytes($key)) | gh secret set ANDROID_KEYSTORE_BASE64 --repo aksharghatole/signal-drift
-gh secret set ANDROID_KEYSTORE_PASSWORD --repo aksharghatole/signal-drift
+[Convert]::ToBase64String([IO.File]::ReadAllBytes($key)) | gh secret set ANDROID_KEYSTORE_BASE64 --repo aksharghatole/signal-drift --env android-production
+gh secret set ANDROID_KEYSTORE_PASSWORD --repo aksharghatole/signal-drift --env android-production
 ```
 
 Use a strong unique password; keytool prompts for it, and the last command
@@ -46,9 +51,9 @@ password. Retain an encrypted offline backup of the keystore and store
 the password in your password manager. Never regenerate or overwrite these
 secrets after the first stable release without a planned key migration.
 
-The two secrets are managed under repository Settings > Secrets and variables
-> Actions. After setup, run the Android APK workflow on main using Run workflow,
-or merge a new change. The workflow's private signing step is restricted to
+The two secrets are managed under repository Settings > Environments >
+android-production > Environment secrets. After setup, run the Android APK workflow on main using Run workflow,
+or merge a new change. The protected production environment and workflow's private signing step are restricted to
 main; the separate publishing job receives a write token but no signing key.
 Until configured, production publishing is blocked; PR builds still work.
 
