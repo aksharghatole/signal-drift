@@ -12,14 +12,19 @@ on:
       - 'assets/**'
       - 'data/**'
   push:
-    tags: ['v*']
+    branches: [main]
   workflow_dispatch:
+
+# Serialize production releases; PR checks are isolated from signing secrets.
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: false
 
 permissions:
   contents: read
 
 jobs:
-  debug-apk:
+  build-apk:
     runs-on: ubuntu-22.04
     timeout-minutes: 20
     env:
@@ -62,59 +67,166 @@ jobs:
           curl -fSL --retry 3 "$url/Godot_v${GODOT_VERSION}_export_templates.tpz" -o /tmp/templates.tpz
           destination="$HOME/.local/share/godot/export_templates/4.3.stable"
           mkdir -p "$destination"
-          unzip -j /tmp/templates.tpz 'templates/android_debug.apk' 'templates/version.txt' -d "$destination"
+          unzip -j /tmp/templates.tpz 'templates/android_release.apk' 'templates/version.txt' -d "$destination"
           godot --version
 
-      - name: Configure debug signing and SDK paths
+      - name: Configure SDK paths
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p "$HOME/.config/godot" "$HOME/.android"
-          rm -f "$HOME/.android/debug.keystore"
-          keytool -genkeypair -keystore "$HOME/.android/debug.keystore" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          mkdir -p "$HOME/.config/godot"
           cat > "$HOME/.config/godot/editor_settings-4.3.tres" <<EOF
           [gd_resource type="EditorSettings" format=3]
 
           [resource]
           export/android/java_sdk_path = "$JAVA_HOME"
           export/android/android_sdk_path = "$ANDROID_HOME"
-          export/android/debug_keystore = "$HOME/.android/debug.keystore"
-          export/android/debug_keystore_user = "androiddebugkey"
-          export/android/debug_keystore_pass = "android"
           EOF
-          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$HOME/.android/debug.keystore" >> "$GITHUB_ENV"
-          echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey" >> "$GITHUB_ENV"
-          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android" >> "$GITHUB_ENV"
+
+      - name: Prepare production signing (main only)
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$KEYSTORE_BASE64" || -z "$KEYSTORE_PASSWORD" ]]; then
+            echo "::error::One-time signing setup required. See docs/android-build.md."
+            exit 1
+          fi
+          umask 077
+          key="$RUNNER_TEMP/signal-drift-release.jks"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$key"
+          keytool -list -keystore "$key" -storepass:env KEYSTORE_PASSWORD -alias signal-drift >/dev/null
+
+      - name: Prepare isolated test signing
+        if: github.ref != 'refs/heads/main' || github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          set -euo pipefail
+          keytool -genkeypair -keystore "$RUNNER_TEMP/signal-drift-release.jks" -storetype JKS -storepass android -keypass android -alias signal-drift -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Signal Drift CI"
+
+      - name: Run game tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout 90s godot --headless --path . --run-tests 2>&1 | tee /tmp/android-tests.log
+          if grep -q 'SCRIPT ERROR:' /tmp/android-tests.log; then exit 1; fi
+          grep -q 'ALL TESTS PASSED' /tmp/android-tests.log
+
+      - name: Assign Android version and package identity
+        shell: bash
+        env:
+          PRODUCTION: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+        run: |
+          set -euo pipefail
+          code=$((1000 + GITHUB_RUN_NUMBER))
+          sed -i "s/^version\/code=.*/version\/code=$code/" export_presets.cfg
+          sed -i "s/^version\/name=\"\(.*\)\"/version\/name=\"\1.$code\"/" export_presets.cfg
+          if [[ "$PRODUCTION" != true ]]; then
+            sed -i 's/^package\/unique_name=.*/package\/unique_name="io.github.aksharghatole.signaldrift.ci"/' export_presets.cfg
+            sed -i 's/^package\/name=.*/package\/name="Signal Drift CI"/' export_presets.cfg
+          fi
 
       - name: Import and export
         shell: bash
+        env:
+          PRODUCTION: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+          RELEASE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           set -euo pipefail
           mkdir -p build
           timeout 180s godot --headless --editor --path . --import 2>&1 | tee /tmp/import.log
           if grep -q 'SCRIPT ERROR:' /tmp/import.log; then exit 1; fi
-          timeout 180s godot --headless --path . --export-debug Android build/signal-drift-debug.apk 2>&1 | tee /tmp/export.log
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$RUNNER_TEMP/signal-drift-release.jks"
+          export GODOT_ANDROID_KEYSTORE_RELEASE_USER=signal-drift
+          if [[ "$PRODUCTION" == true ]]; then
+            export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="$RELEASE_PASSWORD"
+          else
+            export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=android
+          fi
+          timeout 180s godot --headless --path . --export-release Android build/signal-drift.apk 2>&1 | tee /tmp/export.log
           if grep -q 'SCRIPT ERROR:' /tmp/export.log; then exit 1; fi
-          test -s build/signal-drift-debug.apk
+          test -s build/signal-drift.apk
 
       - name: Verify signature, manifest and packaged data
         shell: bash
+        env:
+          PRODUCTION: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
         run: |
           set -euo pipefail
           tools="$ANDROID_HOME/build-tools/34.0.0"
-          apk=build/signal-drift-debug.apk
-          "$tools/apksigner" verify --verbose --print-certs "$apk"
+          apk=build/signal-drift.apk
+          "$tools/apksigner" verify --verbose --print-certs "$apk" | tee /tmp/apk-certs.txt
           "$tools/aapt" dump badging "$apk" | tee /tmp/apk-badging.txt
-          grep -F "package: name='io.github.aksharghatole.signaldrift'" /tmp/apk-badging.txt
+          expected=io.github.aksharghatole.signaldrift
+          if [[ "$PRODUCTION" != true ]]; then expected="$expected.ci"; fi
+          grep -F "package: name='$expected' versionCode='$((1000 + GITHUB_RUN_NUMBER))'" /tmp/apk-badging.txt
+          if grep -q '^application-debuggable' /tmp/apk-badging.txt; then exit 1; fi
           unzip -Z1 "$apk" | grep -Fx 'lib/arm64-v8a/libgodot_android.so'
           unzip -Z1 "$apk" | grep -Fx 'assets/data/messages.json'
-          sha256sum "$apk" > build/signal-drift-debug.apk.sha256
+          (cd build && sha256sum signal-drift.apk > signal-drift.apk.sha256)
+
+      - name: Verify compatibility with existing published APK
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Query releases rather than treating arbitrary download failures as a first release.
+          releases="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.tag_name == "android-latest") | .id')"
+          if [[ -z "$releases" ]]; then
+            echo "First stable release; no previous APK."
+            exit 0
+          fi
+          mkdir -p "$RUNNER_TEMP/previous-release"
+          gh release download android-latest --repo "$GITHUB_REPOSITORY" --pattern signal-drift.apk --dir "$RUNNER_TEMP/previous-release"
+          bash scripts/verify-android-upgrade.sh "$ANDROID_HOME/build-tools/34.0.0" "$RUNNER_TEMP/previous-release/signal-drift.apk" build/signal-drift.apk
+
+      - name: Remove signing material
+        if: always()
+        run: rm -f "$RUNNER_TEMP/signal-drift-release.jks"
 
       - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:
-          name: signal-drift-debug
+          name: verified-android-apk
           path: |
-            build/signal-drift-debug.apk
-            build/signal-drift-debug.apk.sha256
+            build/signal-drift.apk
+            build/signal-drift.apk.sha256
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 1
+
+  publish:
+    needs: build-apk
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-android-apk
+          path: build
+      - name: Publish one rolling APK
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          (cd build && sha256sum --check signal-drift.apk.sha256)
+          current="$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq '.commit.sha')"
+          if [[ "$current" != "$GITHUB_SHA" ]]; then
+            echo "A newer main revision exists; skipping this older build."
+            exit 0
+          fi
+          notes="Android build $((1000 + GITHUB_RUN_NUMBER)) from $GITHUB_SHA. Install over the existing stable APK to retain local progress."
+          if gh release view android-latest --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload android-latest build/signal-drift.apk --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit android-latest --repo "$GITHUB_REPOSITORY" --notes "$notes" --latest
+          else
+            gh release create android-latest build/signal-drift.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Signal Drift — Android" --notes "$notes" --latest
+          fi
