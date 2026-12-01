@@ -39,6 +39,7 @@ func run_all() -> int:
 	_test_save_round_trip_and_erase()
 	_test_invalid_save_preserves_progress()
 	_test_signal_quality()
+	_test_axis_alignment_feedback()
 	_test_faint_signal_target()
 	_test_rotary_controls()
 	_test_audio_streams()
@@ -569,6 +570,27 @@ func _test_signal_quality() -> void:
 		_pass("signal feedback responds to both axes, including the less-misaligned dial")
 	else:
 		_fail("signal quality does not respond to both tuning axes")
+
+
+func _test_axis_alignment_feedback() -> void:
+	var radio := RadioModel.new()
+	var no_target := not radio.frequency_in_lock_range() and not radio.amplitude_in_lock_range()
+	radio.set_target(40.0, 60.0, 5.0)
+	radio.freq = 45.0
+	radio.amp = 60.0
+	var frequency_boundary := radio.frequency_in_lock_range()
+	var amplitude_aligned := radio.amplitude_in_lock_range()
+	radio.freq = 46.0
+	var frequency_outside := not radio.frequency_in_lock_range()
+	radio.freq = 40.0
+	radio.amp = 55.0
+	var amplitude_boundary := radio.amplitude_in_lock_range()
+	radio.amp = 54.99
+	var amplitude_outside := not radio.amplitude_in_lock_range()
+	if no_target and frequency_boundary and amplitude_aligned and frequency_outside and amplitude_boundary and amplitude_outside:
+		_pass("per-axis feedback reports alignment independently, including tolerance edges")
+	else:
+		_fail("per-axis feedback did not report independent alignment correctly")
 
 
 func _test_rotary_controls() -> void:

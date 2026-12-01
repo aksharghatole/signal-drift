@@ -72,6 +72,15 @@ func try_lock() -> LockResult:
 		return LockResult.HIT
 	return LockResult.MISS
 
+
+## Reports coarse per-axis alignment without exposing the hidden target values.
+func frequency_in_lock_range() -> bool:
+	return target != null and absf(freq - target.freq) <= maxf(target.tolerance, 0.0)
+
+
+func amplitude_in_lock_range() -> bool:
+	return target != null and absf(amp - target.amp) <= maxf(target.tolerance, 0.0)
+
 ## Feedback reflects both axes instead of flattening the less-misaligned dial.
 ## Exact target gives 1.0; the lock boundary remains continuous and readable.
 func signal_quality() -> float:
