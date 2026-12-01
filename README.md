@@ -11,7 +11,8 @@ all decoded messages. Progress is saved locally in a versioned JSON file at
 `user://save.json`. Continue resumes the saved session; Settings can erase it
 with confirmation.
 The receiver has touch-friendly rotary dials, live interference feedback, and
-an instrument-inspired dark theme. Original synthesized receiver hum, UI clicks,
+an instrument-inspired dark theme. Frequency and amplitude alignment are reported
+separately as `IN RANGE` or `SEARCHING`; the receiver never reveals exact target values. Original synthesized receiver hum, UI clicks,
 and lock tones work offline; master volume is adjustable in Settings.
 Audio is generated as PCM at runtime instead of shipping external OGG assets.
 
