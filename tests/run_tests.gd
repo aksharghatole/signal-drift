@@ -40,6 +40,7 @@ func run_all() -> int:
 	_test_invalid_save_preserves_progress()
 	_test_signal_quality()
 	_test_signal_quality_boundary_continuity()
+	_test_signal_quality_boundary_continuity()
 	_test_axis_alignment_feedback()
 	_test_faint_signal_target()
 	_test_rotary_controls()
@@ -573,6 +574,20 @@ func _test_signal_quality() -> void:
 		_pass("signal feedback responds to both axes, including the less-misaligned dial")
 	else:
 		_fail("signal quality does not respond to both tuning axes")
+
+
+func _test_signal_quality_boundary_continuity() -> void:
+	var radio := RadioModel.new()
+	radio.set_target(40.0, 60.0, 5.0)
+	radio.freq = 45.0
+	radio.amp = 60.0
+	var at_boundary := radio.signal_quality()
+	radio.freq = 45.001
+	var just_outside := radio.signal_quality()
+	if absf(at_boundary - just_outside) < 0.0001:
+		_pass("signal quality stays continuous across the tuning tolerance boundary")
+	else:
+		_fail("signal quality jumps at the tuning tolerance boundary")
 
 
 func _test_signal_quality_boundary_continuity() -> void:
