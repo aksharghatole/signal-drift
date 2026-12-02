@@ -12,7 +12,10 @@ all decoded messages. Progress is saved locally in a versioned JSON file at
 with confirmation.
 The receiver has touch-friendly rotary dials, live interference feedback, and
 an instrument-inspired dark theme. Frequency and amplitude alignment are reported
-separately as `IN RANGE` or `SEARCHING`; the receiver never reveals exact target values. Original synthesized receiver hum, UI clicks,
+separately as `IN RANGE` or `SEARCHING`; the receiver never reveals exact target
+values. The signal meter responds to both dials, so tuning one axis can improve
+the reading while the other remains out of range. Treat it as relative guidance,
+not confirmation; only Lock confirms a match. Original synthesized receiver hum, UI clicks,
 and lock tones work offline; master volume is adjustable in Settings.
 Audio is generated as PCM at runtime instead of shipping external OGG assets.
 Settings also offers larger transmission text, reduced motion (including instant
