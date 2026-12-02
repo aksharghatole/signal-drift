@@ -43,6 +43,10 @@ func _load() -> void:
 		push_error("MessageDB: missing or invalid 'messages' array")
 		return
 
+	if not validate_message_pack(parsed["messages"]):
+		push_error("MessageDB: message pack contains invalid or duplicate puzzle data")
+		return
+
 	_messages = parsed["messages"]
 	reset()
 
@@ -128,5 +132,34 @@ func restore_decoded_ids(ids: Array) -> bool:
 		if not id is String or not record_decode(id):
 			_decoded_ids = previous
 			_last_decoded_id = previous_last
+			return false
+	return true
+
+
+## Validates a content pack before it can drive the receiver.
+static func validate_message_pack(messages: Variant) -> bool:
+	if typeof(messages) != TYPE_ARRAY or messages.is_empty():
+		return false
+	var ids := {}
+	for item in messages:
+		if typeof(item) != TYPE_DICTIONARY:
+			return false
+		var message: Dictionary = item
+		var message_id := str(message.get("id", "")).strip_edges()
+		var band := str(message.get("band", "")).strip_edges()
+		var title := str(message.get("title", "")).strip_edges()
+		var body := str(message.get("body", "")).strip_edges()
+		if message_id.is_empty() or ids.has(message_id) or band.is_empty() or title.is_empty() or body.is_empty():
+			return false
+		ids[message_id] = true
+		for field in ["target_freq", "target_amp", "tolerance"]:
+			var value = message.get(field)
+			if typeof(value) not in [TYPE_INT, TYPE_FLOAT]:
+				return false
+		if float(message["target_freq"]) < 0.0 or float(message["target_freq"]) > 100.0:
+			return false
+		if float(message["target_amp"]) < 0.0 or float(message["target_amp"]) > 100.0:
+			return false
+		if float(message["tolerance"]) <= 0.0 or float(message["tolerance"]) > 20.0:
 			return false
 	return true

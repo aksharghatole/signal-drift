@@ -31,6 +31,7 @@ func run_all() -> int:
 	# M5 tests
 	_test_messages_json_exists_and_parses()
 	_test_messages_have_required_fields()
+	_test_message_pack_validation()
 	_test_message_db_autoload_registered()
 
 	# M6 progression
@@ -842,3 +843,37 @@ func _test_faint_signal_target() -> void:
 		_pass("faint signal has a tight independent tuning window")
 	else:
 		_fail("faint signal tuning window is invalid")
+
+
+func _test_message_pack_validation() -> void:
+	var valid := [{
+		"id": "valid",
+		"band": "band_a",
+		"title": "Valid transmission",
+		"body": "A test message.",
+		"target_freq": 50,
+		"target_amp": 40.0,
+		"tolerance": 6
+	}]
+	if MessageDB.validate_message_pack(valid):
+		_pass("valid puzzle content pack is accepted")
+	else:
+		_fail("valid puzzle content pack was rejected")
+	var invalid_range: Array = valid.duplicate(true)
+	invalid_range[0]["target_freq"] = 101
+	if not MessageDB.validate_message_pack(invalid_range):
+		_pass("out-of-range puzzle target is rejected")
+	else:
+		_fail("out-of-range puzzle target was accepted")
+	var invalid_tolerance: Array = valid.duplicate(true)
+	invalid_tolerance[0]["tolerance"] = 0
+	if not MessageDB.validate_message_pack(invalid_tolerance):
+		_pass("zero-tolerance puzzle is rejected")
+	else:
+		_fail("zero-tolerance puzzle was accepted")
+	var duplicate_ids: Array = valid.duplicate(true)
+	duplicate_ids.append(valid[0].duplicate(true))
+	if not MessageDB.validate_message_pack(duplicate_ids):
+		_pass("duplicate message IDs are rejected")
+	else:
+		_fail("duplicate message IDs were accepted")
