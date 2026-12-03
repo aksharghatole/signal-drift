@@ -10,7 +10,7 @@ Frequency bands unlock as their transmissions are decoded; the Codex archives
 all decoded messages. Progress is saved locally in a versioned JSON file at
 `user://save.json`. Continue resumes the saved session; Settings can erase it
 with confirmation.
-The receiver has touch-friendly rotary dials, live interference feedback, and
+The receiver has touch-friendly rotary dials, live interference feedback, and contextual text hints after a missed lock when a transmission provides one.
 an instrument-inspired dark theme. Frequency and amplitude alignment are reported
 separately as `IN RANGE` or `SEARCHING`; the receiver never reveals exact target
 values. The signal meter responds to both dials, so tuning one axis can improve
