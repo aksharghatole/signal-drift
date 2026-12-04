@@ -24,6 +24,7 @@
       "id": "msg_003",
       "band": "band_b",
       "title": "Do Not Respond",
+      "hint": "The sender warns that every frequency is a beacon. Search the lower band and listen for a strong return instead of chasing static.",
       "target_freq": 18,
       "target_amp": 87,
       "tolerance": 5,
