@@ -54,6 +54,12 @@ func matches_faint_signal() -> bool:
 	return absf(freq - FAINT_SIGNAL_FREQ) <= FAINT_SIGNAL_TOLERANCE and absf(amp - FAINT_SIGNAL_AMP) <= FAINT_SIGNAL_TOLERANCE
 
 
+## Text shown after a missed lock; legacy messages keep the original generic feedback.
+static func miss_feedback(message: Dictionary) -> String:
+	var hint := str(message.get("hint", "")).strip_edges()
+	return hint if not hint.is_empty() else "No signal at this position."
+
+
 ## Set the current puzzle.
 func set_target(f: float, a: float, tolerance: float) -> void:
 	target = Target.new(f, a, tolerance)
