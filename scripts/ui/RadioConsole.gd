@@ -101,7 +101,9 @@ func _on_lock_pressed() -> void:
 				status_label.text = "…I thought this band was empty."
 				return
 			AudioManager.play_sfx("decode_fail")
-			status_label.text = "No signal at this position."
+			var msg: Dictionary = MessageDB.get_current()
+			var hint := str(msg.get("hint", "")).strip_edges()
+			status_label.text = hint if not hint.is_empty() else "No signal at this position."
 		Radio.LockResult.NO_TARGET:
 			status_label.text = "No target set."
 
