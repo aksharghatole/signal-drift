@@ -31,6 +31,7 @@ func run_all() -> int:
 	# M5 tests
 	_test_messages_json_exists_and_parses()
 	_test_messages_have_required_fields()
+	_test_optional_miss_hints()
 	_test_message_pack_validation()
 	_test_message_db_autoload_registered()
 
@@ -877,3 +878,13 @@ func _test_message_pack_validation() -> void:
 		_pass("duplicate message IDs are rejected")
 	else:
 		_fail("duplicate message IDs were accepted")
+
+
+func _test_optional_miss_hints() -> void:
+	var hinted := RadioModel.miss_feedback(MessageDB.get_by_id("msg_002"))
+	var legacy := RadioModel.miss_feedback(MessageDB.get_by_id("msg_001"))
+	var blank := RadioModel.miss_feedback({"hint": "   "})
+	if hinted == "The ridge beacon is holding. Tune frequency and amplitude independently; both need to settle in range." and legacy == "No signal at this position." and blank == "No signal at this position.":
+		_pass("Radio: contextual miss hints preserve generic feedback for legacy or blank hints")
+	else:
+		_fail("Radio: optional miss hint fallback changed (hinted='%s', legacy='%s', blank='%s')" % [hinted, legacy, blank])
