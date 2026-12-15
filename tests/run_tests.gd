@@ -477,7 +477,8 @@ func _test_progression_unlocks_and_completion() -> void:
 	var advanced_ok: bool = MessageDB.get_current().get("id") == "msg_004"
 	var last_ok: bool = MessageDB.record_decode("msg_004")
 	var fifth_ok: bool = MessageDB.get_current().get("id") == "msg_005" and MessageDB.record_decode("msg_005")
-	var complete: bool = fifth_ok and MessageDB.get_current().is_empty() and MessageDB.get_decoded_ids().size() == 5 and MessageDB.get_last_decoded().get("id") == "msg_005"
+	var sixth_ok: bool = MessageDB.get_current().get("id") == "msg_006" and MessageDB.record_decode("msg_006")
+	var complete: bool = fifth_ok and sixth_ok and MessageDB.get_current().is_empty() and MessageDB.get_decoded_ids().size() == 6 and MessageDB.get_last_decoded().get("id") == "msg_006"
 	MessageDB.reset()
 	var reset_ok: bool = MessageDB.get_decoded_ids().is_empty() and MessageDB.get_last_decoded().is_empty()
 	if initial_ok and locked_rejected and first_ok and duplicate_rejected and still_locked and second_ok and unlocked and third_ok and advanced_ok and last_ok and complete and reset_ok:
