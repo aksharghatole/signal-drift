@@ -5,6 +5,7 @@
       "id": "msg_001",
       "band": "band_a",
       "title": "First Contact",
+      "hint": "The ridge beacon is still holding. Sweep frequency slowly until the return improves, then adjust amplitude separately to steady the signal.",
       "target_freq": 34,
       "target_amp": 61,
       "tolerance": 6,
