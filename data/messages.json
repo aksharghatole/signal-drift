@@ -50,6 +50,16 @@
       "target_amp": 73,
       "tolerance": 3,
       "body": "…the listening post was unlocked. There were no operators, only a recorder and a clock that had stopped.\n\nThe recorder played our own voices, speaking words we hadn't said yet.\n\nWe left it running. If the next broadcast sounds like me, check the date."
+    },
+    {
+      "id": "msg_006",
+      "band": "band_b",
+      "title": "Tomorrow's Weather",
+      "hint": "Search the lower third of the frequency dial. The signal is faint; adjust amplitude in small steps.",
+      "target_freq": 27,
+      "target_amp": 16,
+      "tolerance": 3,
+      "body": "…the date on the recording was tomorrow.\n\nAt dawn we found a second clock beneath the receiver. It was counting backwards, but the tide outside had already turned.\n\nI'm leaving the ridge before the next broadcast. If you hear my voice again, remember that silence is an answer."
     }
   ]
 }
