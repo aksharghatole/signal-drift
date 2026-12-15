@@ -30,6 +30,16 @@
       "target_amp": 87,
       "tolerance": 5,
       "body": "…whoever you are, stop transmitting. They're listening on every band. Every frequency you try is a beacon.\n\nTurn the radio off. Don't answer anyone.\n\nThis is the last message I can send."
+    },
+    {
+      "id": "msg_004",
+      "band": "band_b",
+      "title": "The Listening Post",
+      "hint": "Search the upper half of the frequency dial with a quiet return; adjust each dial independently.",
+      "target_freq": 81,
+      "target_amp": 24,
+      "tolerance": 4,
+      "body": "…we stopped answering the calls. Instead we marked every repeating signal on a paper map.\n\nThree of them came from empty buildings. One came from the old listening post.\n\nSomeone there is still changing the broadcast."
     }
   ]
 }
