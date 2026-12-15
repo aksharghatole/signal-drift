@@ -473,11 +473,13 @@ func _test_progression_unlocks_and_completion() -> void:
 	var still_locked: bool = MessageDB.get_unlocked_bands() == ["band_a"] and MessageDB.get_current().get("id") == "msg_002"
 	var second_ok: bool = MessageDB.record_decode("msg_002")
 	var unlocked: bool = MessageDB.get_unlocked_bands() == ["band_a", "band_b"] and MessageDB.get_current().get("id") == "msg_003"
-	var last_ok: bool = MessageDB.record_decode("msg_003")
-	var complete: bool = MessageDB.get_current().is_empty() and MessageDB.get_decoded_ids().size() == 3 and MessageDB.get_last_decoded().get("id") == "msg_003"
+	var third_ok: bool = MessageDB.record_decode("msg_003")
+	var advanced_ok: bool = MessageDB.get_current().get("id") == "msg_004"
+	var last_ok: bool = MessageDB.record_decode("msg_004")
+	var complete: bool = MessageDB.get_current().is_empty() and MessageDB.get_decoded_ids().size() == 4 and MessageDB.get_last_decoded().get("id") == "msg_004"
 	MessageDB.reset()
 	var reset_ok: bool = MessageDB.get_decoded_ids().is_empty() and MessageDB.get_last_decoded().is_empty()
-	if initial_ok and locked_rejected and first_ok and duplicate_rejected and still_locked and second_ok and unlocked and last_ok and complete and reset_ok:
+	if initial_ok and locked_rejected and first_ok and duplicate_rejected and still_locked and second_ok and unlocked and third_ok and advanced_ok and last_ok and complete and reset_ok:
 		_pass("progression unlocks bands, rejects invalid decodes, completes and resets")
 	else:
 		_fail("progression unlock or decode invariant violated")
@@ -515,10 +517,11 @@ func _test_save_round_trip_and_erase() -> void:
 	var initial_ok: bool = writer.has_session() and FileAccess.file_exists(writer.save_path)
 	MessageDB.record_decode("msg_001")
 	MessageDB.record_decode("msg_002")
+	MessageDB.record_decode("msg_003")
 	var saved: bool = writer.save()
 	MessageDB.reset()
 	var loaded: bool = reader.load_progress()
-	var restored: bool = reader.has_session() and MessageDB.get_decoded_ids() == ["msg_001", "msg_002"] and MessageDB.get_current().get("id") == "msg_003"
+	var restored: bool = reader.has_session() and MessageDB.get_decoded_ids() == ["msg_001", "msg_002", "msg_003"] and MessageDB.get_current().get("id") == "msg_004"
 	var erased: bool = reader.erase()
 	var clean: bool = not FileAccess.file_exists(reader.save_path) and not reader.has_session() and MessageDB.get_decoded_ids().is_empty()
 	writer.free()
