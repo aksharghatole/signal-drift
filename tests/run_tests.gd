@@ -882,9 +882,10 @@ func _test_message_pack_validation() -> void:
 
 func _test_optional_miss_hints() -> void:
 	var hinted := RadioModel.miss_feedback(MessageDB.get_by_id("msg_002"))
-	var legacy := RadioModel.miss_feedback(MessageDB.get_by_id("msg_001"))
+	var first := RadioModel.miss_feedback(MessageDB.get_by_id("msg_001"))
+	var legacy := RadioModel.miss_feedback({"id": "legacy"})
 	var blank := RadioModel.miss_feedback({"hint": "   "})
-	if hinted == "The ridge beacon is holding. Tune frequency and amplitude independently; both need to settle in range." and legacy == "No signal at this position." and blank == "No signal at this position.":
+	if hinted == "The ridge beacon is holding. Tune frequency and amplitude independently; both need to settle in range." and first == "The ridge beacon is still holding. Sweep frequency slowly until the return improves, then adjust amplitude separately to steady the signal." and legacy == "No signal at this position." and blank == "No signal at this position.":
 		_pass("Radio: contextual miss hints preserve generic feedback for legacy or blank hints")
 	else:
-		_fail("Radio: optional miss hint fallback changed (hinted='%s', legacy='%s', blank='%s')" % [hinted, legacy, blank])
+		_fail("Radio: optional miss hint fallback changed (hinted='%s', first='%s', legacy='%s', blank='%s')" % [hinted, first, legacy, blank])
