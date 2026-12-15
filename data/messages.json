@@ -40,6 +40,16 @@
       "target_amp": 24,
       "tolerance": 4,
       "body": "…we stopped answering the calls. Instead we marked every repeating signal on a paper map.\n\nThree of them came from empty buildings. One came from the old listening post.\n\nSomeone there is still changing the broadcast."
+    },
+    {
+      "id": "msg_005",
+      "band": "band_b",
+      "title": "The Empty Channel",
+      "hint": "Look near the middle of the frequency dial. The return is stronger than the last signal, but not at full amplitude.",
+      "target_freq": 49,
+      "target_amp": 73,
+      "tolerance": 3,
+      "body": "…the listening post was unlocked. There were no operators, only a recorder and a clock that had stopped.\n\nThe recorder played our own voices, speaking words we hadn't said yet.\n\nWe left it running. If the next broadcast sounds like me, check the date."
     }
   ]
 }
