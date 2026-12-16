@@ -145,6 +145,12 @@ static func validate_message_pack(messages: Variant) -> bool:
 		if typeof(item) != TYPE_DICTIONARY:
 			return false
 		var message: Dictionary = item
+		for field in ["id", "band", "title", "body"]:
+			if typeof(message.get(field)) != TYPE_STRING:
+				return false
+		for field in ["id", "band"]:
+			if message[field] != message[field].strip_edges():
+				return false
 		var message_id := str(message.get("id", "")).strip_edges()
 		var band := str(message.get("band", "")).strip_edges()
 		var title := str(message.get("title", "")).strip_edges()
@@ -155,6 +161,8 @@ static func validate_message_pack(messages: Variant) -> bool:
 		for field in ["target_freq", "target_amp", "tolerance"]:
 			var value = message.get(field)
 			if typeof(value) not in [TYPE_INT, TYPE_FLOAT]:
+				return false
+			if not is_finite(float(value)):
 				return false
 		if float(message["target_freq"]) < 0.0 or float(message["target_freq"]) > 100.0:
 			return false
