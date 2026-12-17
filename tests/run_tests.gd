@@ -894,6 +894,15 @@ func _test_message_pack_validation() -> void:
 		padded[0][field] = " " + padded[0][field]
 		if MessageDB.validate_message_pack(padded):
 			_fail("padded identifier accepted: %s" % field)
+	for value in [null, 42, true, []]:
+		var invalid_hint: Array = valid.duplicate(true)
+		invalid_hint[0]["hint"] = value
+		if MessageDB.validate_message_pack(invalid_hint):
+			_fail("nonstring optional hint accepted")
+	var blank_hint: Array = valid.duplicate(true)
+	blank_hint[0]["hint"] = ""
+	if not MessageDB.validate_message_pack(blank_hint):
+		_fail("blank optional hint rejected")
 	var duplicate_ids: Array = valid.duplicate(true)
 	duplicate_ids.append(valid[0].duplicate(true))
 	if not MessageDB.validate_message_pack(duplicate_ids):
