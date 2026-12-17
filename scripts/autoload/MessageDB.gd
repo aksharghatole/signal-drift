@@ -156,6 +156,8 @@ static func validate_message_pack(messages: Variant) -> bool:
 			var value = message.get(field)
 			if typeof(value) not in [TYPE_INT, TYPE_FLOAT]:
 				return false
+			if not is_finite(float(value)):
+				return false
 		if float(message["target_freq"]) < 0.0 or float(message["target_freq"]) > 100.0:
 			return false
 		if float(message["target_amp"]) < 0.0 or float(message["target_amp"]) > 100.0:
