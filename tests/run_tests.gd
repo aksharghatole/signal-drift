@@ -877,6 +877,12 @@ func _test_message_pack_validation() -> void:
 		_pass("zero-tolerance puzzle is rejected")
 	else:
 		_fail("zero-tolerance puzzle was accepted")
+	for field in ["target_freq", "target_amp", "tolerance"]:
+		for value in [NAN, INF, -INF]:
+			var invalid_number: Array = valid.duplicate(true)
+			invalid_number[0][field] = value
+			if MessageDB.validate_message_pack(invalid_number):
+				_fail("nonfinite puzzle parameter accepted: %s" % field)
 	var duplicate_ids: Array = valid.duplicate(true)
 	duplicate_ids.append(valid[0].duplicate(true))
 	if not MessageDB.validate_message_pack(duplicate_ids):
