@@ -883,6 +883,17 @@ func _test_message_pack_validation() -> void:
 			invalid_number[0][field] = value
 			if MessageDB.validate_message_pack(invalid_number):
 				_fail("nonfinite puzzle parameter accepted: %s" % field)
+	for field in ["id", "band", "title", "body"]:
+		for value in [null, 42, true, []]:
+			var invalid_text: Array = valid.duplicate(true)
+			invalid_text[0][field] = value
+			if MessageDB.validate_message_pack(invalid_text):
+				_fail("nonstring message field accepted: %s" % field)
+	for field in ["id", "band"]:
+		var padded: Array = valid.duplicate(true)
+		padded[0][field] = " " + padded[0][field]
+		if MessageDB.validate_message_pack(padded):
+			_fail("padded identifier accepted: %s" % field)
 	var duplicate_ids: Array = valid.duplicate(true)
 	duplicate_ids.append(valid[0].duplicate(true))
 	if not MessageDB.validate_message_pack(duplicate_ids):
