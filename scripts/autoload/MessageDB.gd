@@ -145,6 +145,12 @@ static func validate_message_pack(messages: Variant) -> bool:
 		if typeof(item) != TYPE_DICTIONARY:
 			return false
 		var message: Dictionary = item
+		for field in ["id", "band", "title", "body"]:
+			if typeof(message.get(field)) != TYPE_STRING:
+				return false
+		for field in ["id", "band"]:
+			if message[field] != message[field].strip_edges():
+				return false
 		var message_id := str(message.get("id", "")).strip_edges()
 		var band := str(message.get("band", "")).strip_edges()
 		var title := str(message.get("title", "")).strip_edges()
