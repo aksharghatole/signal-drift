@@ -148,6 +148,8 @@ static func validate_message_pack(messages: Variant) -> bool:
 		for field in ["id", "band", "title", "body"]:
 			if typeof(message.get(field)) != TYPE_STRING:
 				return false
+		if message.has("hint") and typeof(message["hint"]) != TYPE_STRING:
+			return false
 		for field in ["id", "band"]:
 			if message[field] != message[field].strip_edges():
 				return false
