@@ -33,6 +33,7 @@ func run_all() -> int:
 	_test_messages_have_required_fields()
 	_test_optional_miss_hints()
 	_test_message_pack_validation()
+	_test_catalog_isolation()
 	_test_message_db_autoload_registered()
 
 	# M6 progression
@@ -920,3 +921,20 @@ func _test_optional_miss_hints() -> void:
 		_pass("Radio: contextual miss hints preserve generic feedback for legacy or blank hints")
 	else:
 		_fail("Radio: optional miss hint fallback changed (hinted='%s', first='%s', legacy='%s', blank='%s')" % [hinted, first, legacy, blank])
+
+
+func _test_catalog_isolation() -> void:
+	MessageDB.reset()
+	var catalog: Array = MessageDB.get_all()
+	var original: Dictionary = MessageDB.get_current()
+	var original_id: String = original["id"]
+	catalog[0]["id"] = "corrupted"
+	catalog.clear()
+	original["id"] = "corrupted"
+	var lookup: Dictionary = MessageDB.get_by_id(original_id)
+	lookup["id"] = "corrupted"
+	if MessageDB.get_current().get("id") == original_id and MessageDB.get_count() == 6 and MessageDB.record_decode(original_id):
+		_pass("catalog queries cannot mutate puzzle progression")
+	else:
+		_fail("catalog query leaked mutable puzzle data")
+	MessageDB.reset()
