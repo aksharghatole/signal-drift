@@ -27,6 +27,7 @@ func run_all() -> int:
 	_test_radio_lock_result_hit()
 	_test_radio_lock_result_miss()
 	_test_radio_lock_result_on_tolerance_boundary()
+	_test_radio_lock_axis_grid()
 
 	# M5 tests
 	_test_messages_json_exists_and_parses()
@@ -938,3 +939,24 @@ func _test_catalog_isolation() -> void:
 	else:
 		_fail("catalog query leaked mutable puzzle data")
 	MessageDB.reset()
+
+
+# Exhaustively exercise both axes around the inclusive lock boundary.
+func _test_radio_lock_axis_grid() -> void:
+	var radio := RadioModel.new()
+	radio.set_target(40.0, 60.0, 5.0)
+	for df in [-6.0, -5.0, 0.0, 5.0, 6.0]:
+		for da in [-6.0, -5.0, 0.0, 5.0, 6.0]:
+			radio.freq = 40.0 + df
+			radio.amp = 60.0 + da
+			var freq_ok: bool = absf(df) <= 5.0
+			var amp_ok: bool = absf(da) <= 5.0
+			var hit: bool = radio.try_lock() == RadioModel.LockResult.HIT
+			if hit != (freq_ok and amp_ok) or radio.frequency_in_lock_range() != freq_ok or radio.amplitude_in_lock_range() != amp_ok:
+				_fail("Radio: lock and axis feedback disagree at offsets %s, %s" % [df, da])
+				return
+	radio.clear_target()
+	if radio.frequency_in_lock_range() or radio.amplitude_in_lock_range() or radio.try_lock() != RadioModel.LockResult.NO_TARGET:
+		_fail("Radio: cleared target retains lock feedback")
+		return
+	_pass("Radio: all 25 axis boundary combinations and target clearing agree")
