@@ -52,7 +52,7 @@ func _load() -> void:
 
 
 func get_all() -> Array:
-	return _messages
+	return _messages.duplicate(true)
 
 
 func get_count() -> int:
@@ -62,7 +62,7 @@ func get_count() -> int:
 func get_by_id(message_id: String) -> Dictionary:
 	for m in _messages:
 		if m.get("id", "") == message_id:
-			return m
+			return m.duplicate(true)
 	return {}
 
 
@@ -88,7 +88,7 @@ func get_current() -> Dictionary:
 	var unlocked := get_unlocked_bands()
 	for message in _messages:
 		if unlocked.has(str(message.get("band", "band_a"))) and not _decoded_ids.has(str(message.get("id", ""))):
-			return message
+			return message.duplicate(true)
 	return {}
 
 
