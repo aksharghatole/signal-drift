@@ -141,6 +141,8 @@ static func validate_message_pack(messages: Variant) -> bool:
 	if typeof(messages) != TYPE_ARRAY or messages.is_empty():
 		return false
 	var ids := {}
+	var seen_bands := {}
+	var previous_band := ""
 	for item in messages:
 		if typeof(item) != TYPE_DICTIONARY:
 			return false
@@ -160,6 +162,12 @@ static func validate_message_pack(messages: Variant) -> bool:
 		if message_id.is_empty() or ids.has(message_id) or band.is_empty() or title.is_empty() or body.is_empty():
 			return false
 		ids[message_id] = true
+		# Progression unlocks complete bands in order; reject a band that reappears later.
+		if band != previous_band:
+			if seen_bands.has(band):
+				return false
+			seen_bands[band] = true
+			previous_band = band
 		for field in ["target_freq", "target_amp", "tolerance"]:
 			var value = message.get(field)
 			if typeof(value) not in [TYPE_INT, TYPE_FLOAT]:
