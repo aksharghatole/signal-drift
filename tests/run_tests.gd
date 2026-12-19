@@ -905,6 +905,15 @@ func _test_message_pack_validation() -> void:
 	blank_hint[0]["hint"] = ""
 	if not MessageDB.validate_message_pack(blank_hint):
 		_fail("blank optional hint rejected")
+	var second: Dictionary = valid[0].duplicate(true)
+	second["id"] = "second"
+	second["band"] = "band_b"
+	var third: Dictionary = valid[0].duplicate(true)
+	third["id"] = "third"
+	if not MessageDB.validate_message_pack([valid[0], third, second]):
+		_fail("contiguous puzzle bands rejected")
+	if MessageDB.validate_message_pack([valid[0], second, third]):
+		_fail("interleaved puzzle bands accepted")
 	var duplicate_ids: Array = valid.duplicate(true)
 	duplicate_ids.append(valid[0].duplicate(true))
 	if not MessageDB.validate_message_pack(duplicate_ids):
