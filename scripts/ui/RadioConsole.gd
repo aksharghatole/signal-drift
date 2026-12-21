@@ -1,23 +1,18 @@
 extends Control
 const Radio := preload("res://scripts/core/Radio.gd")
-## RadioConsole.gd
-##
-## UI layer for the radio console.
-## Reads the current target from MessageDB, updates the waveform display,
-## and on a successful lock routes the player to the MessageView screen.
 
 const COOLDOWN_SECONDS := 2.0
 
-@onready var freq_slider: Range           = $VBox/Dials/Frequency/FreqDial
-@onready var amp_slider: Range            = $VBox/Dials/Amplitude/AmpDial
-@onready var freq_value: Label            = $VBox/Dials/Frequency/FreqValue
-@onready var amp_value: Label             = $VBox/Dials/Amplitude/AmpValue
-@onready var waveform: Control            = $VBox/Waveform
-@onready var lock_button: Button          = $VBox/LockButton
-@onready var status_label: Label          = $VBox/StatusLabel
-@onready var back_button: Button          = $VBox/BackButton
-@onready var signal_meter: ProgressBar    = $VBox/SignalMeter
-@onready var signal_label: Label          = $VBox/SignalLabel
+@onready var freq_slider: Range = $VBox/Dials/Frequency/FreqDial
+@onready var amp_slider: Range = $VBox/Dials/Amplitude/AmpDial
+@onready var freq_value: Label = $VBox/Dials/Frequency/FreqValue
+@onready var amp_value: Label = $VBox/Dials/Amplitude/AmpValue
+@onready var waveform: Control = $VBox/Waveform
+@onready var lock_button: Button = $VBox/LockButton
+@onready var status_label: Label = $VBox/StatusLabel
+@onready var back_button: Button = $VBox/BackButton
+@onready var signal_meter: ProgressBar = $VBox/SignalMeter
+@onready var signal_label: Label = $VBox/SignalLabel
 
 var _radio: Radio = null
 var _cooldown_remaining: float = 0.0
@@ -26,14 +21,11 @@ var _faint_signal_found := false
 
 func _ready() -> void:
 	_radio = Radio.new()
-
 	freq_slider.value_changed.connect(_on_freq_changed)
 	amp_slider.value_changed.connect(_on_amp_changed)
 	lock_button.pressed.connect(_on_lock_pressed)
 	back_button.pressed.connect(_on_back_pressed)
-
 	_load_current_target()
-
 	_on_freq_changed(freq_slider.value)
 	_on_amp_changed(amp_slider.value)
 
@@ -45,12 +37,13 @@ func _load_current_target() -> void:
 		status_label.text = "All signals decoded."
 		lock_button.disabled = true
 		return
-
 	lock_button.disabled = false
 	_radio.set_target(
 		float(msg.get("target_freq", 50)),
 		float(msg.get("target_amp", 50)),
-		float(msg.get("tolerance", 6))
+		float(msg.get("tolerance", 6)),
+		float(msg.get("frequency_tolerance", -1)),
+		float(msg.get("amplitude_tolerance", -1))
 	)
 	status_label.text = "%s • %d/%d decoded" % [str(msg.get("band", "band_a")).replace("_", " ").to_upper(), MessageDB.get_decoded_ids().size(), MessageDB.get_count()]
 
@@ -90,7 +83,6 @@ func _update_feedback() -> void:
 func _on_lock_pressed() -> void:
 	if _cooldown_remaining > 0.0:
 		return
-
 	var result: Radio.LockResult = _radio.try_lock()
 	match result:
 		Radio.LockResult.HIT:
@@ -101,8 +93,7 @@ func _on_lock_pressed() -> void:
 				status_label.text = "…I thought this band was empty."
 				return
 			AudioManager.play_sfx("decode_fail")
-			var msg: Dictionary = MessageDB.get_current()
-			status_label.text = Radio.miss_feedback(msg)
+			status_label.text = Radio.miss_feedback(MessageDB.get_current())
 		Radio.LockResult.NO_TARGET:
 			status_label.text = "No target set."
 
@@ -112,15 +103,10 @@ func _on_hit() -> void:
 	var msg_id: String = msg.get("id", "")
 	if not MessageDB.record_decode(msg_id):
 		return
-
 	Signals.message_decoded.emit(msg_id)
 	AudioManager.play_sfx("decode_success")
-
 	_cooldown_remaining = COOLDOWN_SECONDS
 	lock_button.disabled = true
-
-	# Route to the message view. The player reads the message, then
-	# presses Back to return to the next unlocked signal.
 	SceneRouter.go_to("message_view")
 
 
