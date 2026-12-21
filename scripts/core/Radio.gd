@@ -26,11 +26,14 @@ class Target:
 	var freq: float
 	var amp: float
 	var tolerance: float
+	var stability_seconds: float
+	var stability_progress: float = 0.0
 
-	func _init(f: float, a: float, t: float) -> void:
+	func _init(f: float, a: float, t: float, stability_duration: float = 0.0) -> void:
 		freq = f
 		amp = a
 		tolerance = t
+		stability_seconds = stability_duration
 
 	## Returns true if the given dial values fall inside this target's window.
 	func matches(f: float, a: float) -> bool:
@@ -69,13 +72,39 @@ static func miss_feedback(message: Dictionary) -> String:
 
 
 ## Set the current puzzle.
-func set_target(f: float, a: float, tolerance: float) -> void:
-	target = Target.new(f, a, tolerance)
+func set_target(f: float, a: float, tolerance: float, stability_seconds: float = 0.0) -> void:
+	target = Target.new(f, a, tolerance, stability_seconds)
 
 
 ## Clear the current puzzle.
 func clear_target() -> void:
 	target = null
+
+
+## Advance a timed lock only while both dials remain inside the lock window.
+## Pausing or invalid frame deltas never contribute progress.
+func advance_stability(delta: float, paused: bool = false) -> bool:
+	if target == null or target.stability_seconds <= 0.0:
+		return false
+	if paused or not is_finite(delta) or delta <= 0.0:
+		reset_stability()
+		return false
+	if not target.matches(freq, amp):
+		reset_stability()
+		return false
+	target.stability_progress = minf(target.stability_progress + delta, target.stability_seconds)
+	return target.stability_progress >= target.stability_seconds
+
+
+func get_stability_progress() -> float:
+	if target == null or target.stability_seconds <= 0.0:
+		return 0.0
+	return clampf(target.stability_progress / target.stability_seconds, 0.0, 1.0)
+
+
+func reset_stability() -> void:
+	if target != null:
+		target.stability_progress = 0.0
 
 
 ## Attempt a lock with the current dial values.
