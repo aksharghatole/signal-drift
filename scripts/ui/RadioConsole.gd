@@ -72,6 +72,7 @@ func _load_current_target() -> void:
 	status_label.text = "%s • %d/%d decoded" % [str(msg.get("band", "band_a")).replace("_", " ").to_upper(), MessageDB.get_decoded_ids().size(), MessageDB.get_count()]
 
 
+func _process(delta: float) -> void:
 	if _stability_seconds > 0.0 and _radio.target != null:
 		var locked := _radio.advance_stability(delta, get_tree().paused)
 		stability_label.text = "SIGNAL STABLE — %d%%" % int(round(_radio.get_stability_progress() * 100.0))
