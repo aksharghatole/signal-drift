@@ -54,6 +54,14 @@ func matches_faint_signal() -> bool:
 	return absf(freq - FAINT_SIGNAL_FREQ) <= FAINT_SIGNAL_TOLERANCE and absf(amp - FAINT_SIGNAL_AMP) <= FAINT_SIGNAL_TOLERANCE
 
 
+## Coarse scan reports only whether the target lies within a band around the dial.
+## It deliberately does not reveal the target coordinate or inspect amplitude.
+func scan_frequency_band(width: float = 20.0) -> bool:
+	if target == null or not is_finite(width) or width <= 0.0 or width > 100.0:
+		return false
+	return absf(freq - target.freq) <= width * 0.5
+
+
 ## Text shown after a missed lock; legacy messages keep the original generic feedback.
 static func miss_feedback(message: Dictionary) -> String:
 	var hint := str(message.get("hint", "")).strip_edges()

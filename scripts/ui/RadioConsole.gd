@@ -18,10 +18,13 @@ const COOLDOWN_SECONDS := 2.0
 @onready var back_button: Button          = $VBox/BackButton
 @onready var signal_meter: ProgressBar    = $VBox/SignalMeter
 @onready var signal_label: Label          = $VBox/SignalLabel
+@onready var scan_button: Button           = $VBox/ScanButton
+@onready var scan_label: Label             = $VBox/ScanLabel
 
 var _radio: Radio = null
 var _cooldown_remaining: float = 0.0
 var _faint_signal_found := false
+var _scan_width := 20.0
 
 
 func _ready() -> void:
@@ -30,6 +33,7 @@ func _ready() -> void:
 	freq_slider.value_changed.connect(_on_freq_changed)
 	amp_slider.value_changed.connect(_on_amp_changed)
 	lock_button.pressed.connect(_on_lock_pressed)
+	scan_button.pressed.connect(_on_scan_pressed)
 	back_button.pressed.connect(_on_back_pressed)
 
 	_load_current_target()
@@ -44,6 +48,8 @@ func _load_current_target() -> void:
 		_radio.clear_target()
 		status_label.text = "All signals decoded."
 		lock_button.disabled = true
+		scan_button.disabled = true
+		scan_label.text = "NO ACTIVE SIGNAL TO SCAN"
 		return
 
 	lock_button.disabled = false
@@ -52,6 +58,9 @@ func _load_current_target() -> void:
 		float(msg.get("target_amp", 50)),
 		float(msg.get("tolerance", 6))
 	)
+	_scan_width = float(msg.get("scan_width", 20.0))
+	scan_button.disabled = false
+	scan_label.text = "COARSE SCAN READY — SWEEP THE FREQUENCY DIAL"
 	status_label.text = "%s • %d/%d decoded" % [str(msg.get("band", "band_a")).replace("_", " ").to_upper(), MessageDB.get_decoded_ids().size(), MessageDB.get_count()]
 
 
@@ -85,6 +94,16 @@ func _update_feedback() -> void:
 		var frequency_status := "IN RANGE" if _radio.frequency_in_lock_range() else "SEARCHING"
 		var amplitude_status := "IN RANGE" if _radio.amplitude_in_lock_range() else "SEARCHING"
 		signal_label.text = "FREQUENCY: %s   AMPLITUDE: %s" % [frequency_status, amplitude_status]
+
+
+func _on_scan_pressed() -> void:
+	if _radio.target == null:
+		scan_label.text = "NO ACTIVE SIGNAL TO SCAN"
+		return
+	if _radio.scan_frequency_band(_scan_width):
+		scan_label.text = "BAND SCAN: RETURN DETECTED — FINE-TUNE BOTH DIALS"
+	else:
+		scan_label.text = "BAND SCAN: NO RETURN — SWEEP TO ANOTHER BAND"
 
 
 func _on_lock_pressed() -> void:

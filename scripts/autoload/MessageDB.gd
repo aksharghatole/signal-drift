@@ -152,6 +152,12 @@ static func validate_message_pack(messages: Variant) -> bool:
 				return false
 		if message.has("hint") and typeof(message["hint"]) != TYPE_STRING:
 			return false
+		if message.has("scan_width"):
+			var scan_width = message["scan_width"]
+			if typeof(scan_width) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(scan_width)):
+				return false
+			if float(scan_width) < 1.0 or float(scan_width) > 100.0:
+				return false
 		for field in ["id", "band"]:
 			if message[field] != message[field].strip_edges():
 				return false

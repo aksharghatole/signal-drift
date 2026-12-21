@@ -27,6 +27,7 @@ func run_all() -> int:
 	_test_radio_lock_result_hit()
 	_test_radio_lock_result_miss()
 	_test_radio_lock_result_on_tolerance_boundary()
+	_test_coarse_frequency_scan()
 	_test_radio_lock_axis_grid()
 
 	# M5 tests
@@ -383,6 +384,26 @@ func _test_radio_lock_result_on_tolerance_boundary() -> void:
 		_pass("Radio: boundary lock returns HIT (inclusive tolerance)")
 	else:
 		_fail("Radio: expected HIT at boundary, got %d" % result)
+
+
+func _test_coarse_frequency_scan() -> void:
+	var radio := RadioModel.new()
+	if radio.scan_frequency_band():
+		_fail("scan without a target reported a return")
+		return
+	radio.set_target(34.0, 61.0, 6.0)
+	radio.freq = 24.0
+	var inclusive_edge := radio.scan_frequency_band(20.0)
+	radio.freq = 23.99
+	var outside := not radio.scan_frequency_band(20.0)
+	radio.freq = 34.0
+	radio.amp = 0.0
+	var frequency_only := radio.scan_frequency_band(20.0)
+	var invalid_width := not radio.scan_frequency_band(0.0) and not radio.scan_frequency_band(101.0)
+	if inclusive_edge and outside and frequency_only and invalid_width:
+		_pass("coarse scan detects only its frequency window without revealing amplitude")
+	else:
+		_fail("coarse scan range, boundary, or axis isolation is incorrect")
 
 
 func _new_radio() -> RefCounted:
