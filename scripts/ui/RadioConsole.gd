@@ -121,6 +121,9 @@ func _on_scan_pressed() -> void:
 
 
 func _on_lock_pressed() -> void:
+	if _stability_seconds > 0.0:
+		status_label.text = "Hold both dials steady to lock this transmission."
+		return
 	if _cooldown_remaining > 0.0:
 		return
 
