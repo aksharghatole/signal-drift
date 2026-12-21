@@ -59,7 +59,8 @@ func _load_current_target() -> void:
 	_radio.set_target(
 		float(msg.get("target_freq", 50)),
 		float(msg.get("target_amp", 50)),
-		float(msg.get("tolerance", 6))
+		float(msg.get("tolerance", 6)),
+		_stability_seconds
 	)
 	_scan_width = float(msg.get("scan_width", 20.0))
 	_stability_seconds = float(msg.get("stability_seconds", 0.0))
