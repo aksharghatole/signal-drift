@@ -5,42 +5,34 @@ extends RefCounted
 ## Pure gameplay logic for the radio console.
 ## No UI, no rendering, no scene dependencies — just the rules.
 ##
-## A "signal" is characterized by two numbers:
-##   freq: 0-100 (how far up the frequency band)
-##   amp:  0-100 (how loud the signal is)
-##
-## A "target" is a specific (freq, amp) pair plus a tolerance window.
-## The player wins a lock when their dials are within `tolerance` on
-## BOTH axes.
+## A signal has frequency and amplitude coordinates. Each axis may use
+## its own lock window so puzzle designers can teach independent alignment.
 
-## Result of a lock attempt.
 enum LockResult {
-	NO_TARGET,  ## No target has been set yet.
-	MISS,       ## Dials are outside tolerance.
-	HIT,        ## Dials are within tolerance.
+	NO_TARGET,
+	MISS,
+	HIT,
 }
 
-
-## Represents one puzzle the player must solve.
 class Target:
 	var freq: float
 	var amp: float
 	var tolerance: float
+	var freq_tolerance: float
+	var amp_tolerance: float
 
-	func _init(f: float, a: float, t: float) -> void:
+	func _init(f: float, a: float, t: float, ft: float, at: float) -> void:
 		freq = f
 		amp = a
 		tolerance = t
+		freq_tolerance = ft
+		amp_tolerance = at
 
-	## Returns true if the given dial values fall inside this target's window.
 	func matches(f: float, a: float) -> bool:
-		return abs(f - freq) <= tolerance and abs(a - amp) <= tolerance
+		return absf(f - freq) <= freq_tolerance and absf(a - amp) <= amp_tolerance
 
 
-## The currently-active target, or null if none set.
 var target: Target = null
-
-## Cached dial values. Caller updates these as the player drags.
 var freq: float = 50.0
 var amp: float = 50.0
 
@@ -49,60 +41,54 @@ const FAINT_SIGNAL_AMP := 100.0
 const FAINT_SIGNAL_TOLERANCE := 1.0
 
 
-## Optional one-time discovery, independent of the campaign target.
 func matches_faint_signal() -> bool:
 	return absf(freq - FAINT_SIGNAL_FREQ) <= FAINT_SIGNAL_TOLERANCE and absf(amp - FAINT_SIGNAL_AMP) <= FAINT_SIGNAL_TOLERANCE
 
 
-## Text shown after a missed lock; legacy messages keep the original generic feedback.
 static func miss_feedback(message: Dictionary) -> String:
 	var hint := str(message.get("hint", "")).strip_edges()
 	return hint if not hint.is_empty() else "No signal at this position."
 
 
-## Set the current puzzle.
-func set_target(f: float, a: float, tolerance: float) -> void:
-	target = Target.new(f, a, tolerance)
+func set_target(f: float, a: float, tolerance: float, frequency_tolerance: float = -1.0, amplitude_tolerance: float = -1.0) -> void:
+	var base_tolerance := maxf(tolerance, 0.001)
+	var freq_window := base_tolerance if frequency_tolerance <= 0.0 else frequency_tolerance
+	var amp_window := base_tolerance if amplitude_tolerance <= 0.0 else amplitude_tolerance
+	target = Target.new(f, a, base_tolerance, freq_window, amp_window)
 
 
-## Clear the current puzzle.
 func clear_target() -> void:
 	target = null
 
 
-## Attempt a lock with the current dial values.
 func try_lock() -> LockResult:
 	if target == null:
 		return LockResult.NO_TARGET
-	if target.matches(freq, amp):
-		return LockResult.HIT
-	return LockResult.MISS
+	return LockResult.HIT if target.matches(freq, amp) else LockResult.MISS
 
 
-## Reports coarse per-axis alignment without exposing the hidden target values.
 func frequency_in_lock_range() -> bool:
-	return target != null and absf(freq - target.freq) <= maxf(target.tolerance, 0.0)
+	return target != null and absf(freq - target.freq) <= target.freq_tolerance
 
 
 func amplitude_in_lock_range() -> bool:
-	return target != null and absf(amp - target.amp) <= maxf(target.tolerance, 0.0)
+	return target != null and absf(amp - target.amp) <= target.amp_tolerance
 
-## Feedback reflects both axes instead of flattening the less-misaligned dial.
-## Exact target gives 1.0; the lock boundary remains continuous and readable.
+
+## Quality uses each axis' own window, preserving independent feedback.
 func signal_quality() -> float:
 	if target == null:
 		return 0.0
-	var tolerance := maxf(target.tolerance, 0.001)
+	var freq_window := maxf(target.freq_tolerance, 0.001)
+	var amp_window := maxf(target.amp_tolerance, 0.001)
 	var freq_error := absf(freq - target.freq)
 	var amp_error := absf(amp - target.amp)
-	var within_window := freq_error <= tolerance and amp_error <= tolerance
-	var nearest_freq_error := minf(freq_error, tolerance)
-	var nearest_amp_error := minf(amp_error, tolerance)
-	var nearest_distance := sqrt(pow(nearest_freq_error / tolerance, 2.0)
-		+ pow(nearest_amp_error / tolerance, 2.0)) / sqrt(2.0)
-	if within_window:
+	var nearest_freq := minf(freq_error / freq_window, 1.0)
+	var nearest_amp := minf(amp_error / amp_window, 1.0)
+	var nearest_distance := sqrt(pow(nearest_freq, 2.0) + pow(nearest_amp, 2.0)) / sqrt(2.0)
+	if freq_error <= freq_window and amp_error <= amp_window:
 		return 1.0 - 0.15 * nearest_distance
-	var outside_freq := maxf(freq_error - tolerance, 0.0)
-	var outside_amp := maxf(amp_error - tolerance, 0.0)
+	var outside_freq := maxf(freq_error - freq_window, 0.0)
+	var outside_amp := maxf(amp_error - amp_window, 0.0)
 	var outside_distance := sqrt(pow(outside_freq, 2.0) + pow(outside_amp, 2.0))
-	return (1.0 - 0.15 * nearest_distance) * exp(-outside_distance / (tolerance * 3.6))
+	return (1.0 - 0.15 * nearest_distance) * exp(-outside_distance / (maxf(freq_window, amp_window) * 3.6))
