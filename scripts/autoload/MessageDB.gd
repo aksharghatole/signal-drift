@@ -3,15 +3,8 @@ extends Node
 ##
 ## Loads messages from data/messages.json and exposes queries.
 ## Autoloaded as a singleton so every screen can call it.
-##
-## Usage:
-##   MessageDB.get_all()             -> Array[Dictionary]
-##   MessageDB.get_by_id("msg_001")  -> Dictionary or {}
-##   MessageDB.get_current()         -> Dictionary or {}
-##   MessageDB.record_decode(id)     -> records the current signal once
 
 const DATA_PATH := "res://data/messages.json"
-
 var _messages: Array = []
 var _decoded_ids: Array[String] = []
 var _last_decoded_id: String = ""
@@ -25,28 +18,22 @@ func _load() -> void:
 	if not FileAccess.file_exists(DATA_PATH):
 		push_error("MessageDB: file not found: %s" % DATA_PATH)
 		return
-
 	var file := FileAccess.open(DATA_PATH, FileAccess.READ)
 	if file == null:
 		push_error("MessageDB: cannot open %s" % DATA_PATH)
 		return
-
 	var text := file.get_as_text()
 	file.close()
-
 	var parsed = JSON.parse_string(text)
 	if parsed == null or typeof(parsed) != TYPE_DICTIONARY:
 		push_error("MessageDB: invalid JSON in %s" % DATA_PATH)
 		return
-
 	if not parsed.has("messages") or typeof(parsed["messages"]) != TYPE_ARRAY:
 		push_error("MessageDB: missing or invalid 'messages' array")
 		return
-
 	if not validate_message_pack(parsed["messages"]):
 		push_error("MessageDB: message pack contains invalid or duplicate puzzle data")
 		return
-
 	_messages = parsed["messages"]
 	reset()
 
@@ -66,8 +53,6 @@ func get_by_id(message_id: String) -> Dictionary:
 	return {}
 
 
-## Bands unlock in order of their first appearance in the message pack.
-## Every message in an earlier band must be decoded before the next opens.
 func get_unlocked_bands() -> Array[String]:
 	var bands: Array[String] = []
 	for message in _messages:
@@ -78,9 +63,8 @@ func get_unlocked_bands() -> Array[String]:
 	for band in bands:
 		unlocked.append(band)
 		for message in _messages:
-			if str(message.get("band", "band_a")) == band:
-				if not _decoded_ids.has(str(message.get("id", ""))):
-					return unlocked
+			if str(message.get("band", "band_a")) == band and not _decoded_ids.has(str(message.get("id", ""))):
+				return unlocked
 	return unlocked
 
 
@@ -92,7 +76,6 @@ func get_current() -> Dictionary:
 	return {}
 
 
-## Only the active target can be decoded; duplicate or locked IDs are rejected.
 func record_decode(message_id: String) -> bool:
 	var current := get_current()
 	if current.is_empty() or current.get("id", "") != message_id or message_id.is_empty():
@@ -123,7 +106,7 @@ func reset() -> void:
 	_decoded_ids.clear()
 	_last_decoded_id = ""
 
-## Only restore a valid ordered prefix; roll back any invalid input.
+
 func restore_decoded_ids(ids: Array) -> bool:
 	var previous := _decoded_ids.duplicate()
 	var previous_last := _last_decoded_id
@@ -136,7 +119,7 @@ func restore_decoded_ids(ids: Array) -> bool:
 	return true
 
 
-## Validates a content pack before it can drive the receiver.
+## Optional axis windows retain the legacy shared-tolerance default.
 static func validate_message_pack(messages: Variant) -> bool:
 	if typeof(messages) != TYPE_ARRAY or messages.is_empty():
 		return false
@@ -157,12 +140,9 @@ static func validate_message_pack(messages: Variant) -> bool:
 				return false
 		var message_id := str(message.get("id", "")).strip_edges()
 		var band := str(message.get("band", "")).strip_edges()
-		var title := str(message.get("title", "")).strip_edges()
-		var body := str(message.get("body", "")).strip_edges()
-		if message_id.is_empty() or ids.has(message_id) or band.is_empty() or title.is_empty() or body.is_empty():
+		if message_id.is_empty() or ids.has(message_id) or band.is_empty() or str(message.get("title", "")).strip_edges().is_empty() or str(message.get("body", "")).strip_edges().is_empty():
 			return false
 		ids[message_id] = true
-		# Progression unlocks complete bands in order; reject a band that reappears later.
 		if band != previous_band:
 			if seen_bands.has(band):
 				return false
@@ -170,9 +150,7 @@ static func validate_message_pack(messages: Variant) -> bool:
 			previous_band = band
 		for field in ["target_freq", "target_amp", "tolerance"]:
 			var value = message.get(field)
-			if typeof(value) not in [TYPE_INT, TYPE_FLOAT]:
-				return false
-			if not is_finite(float(value)):
+			if typeof(value) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(value)):
 				return false
 		if float(message["target_freq"]) < 0.0 or float(message["target_freq"]) > 100.0:
 			return false
@@ -180,4 +158,11 @@ static func validate_message_pack(messages: Variant) -> bool:
 			return false
 		if float(message["tolerance"]) <= 0.0 or float(message["tolerance"]) > 20.0:
 			return false
+		for field in ["frequency_tolerance", "amplitude_tolerance"]:
+			if message.has(field):
+				var axis_value = message[field]
+				if typeof(axis_value) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(axis_value)):
+					return false
+				if float(axis_value) <= 0.0 or float(axis_value) > 20.0:
+					return false
 	return true
