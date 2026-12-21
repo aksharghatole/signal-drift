@@ -56,6 +56,7 @@ func _load_current_target() -> void:
 		return
 
 	lock_button.disabled = false
+	_stability_seconds = float(msg.get("stability_seconds", 0.0))
 	_radio.set_target(
 		float(msg.get("target_freq", 50)),
 		float(msg.get("target_amp", 50)),
@@ -63,7 +64,6 @@ func _load_current_target() -> void:
 		_stability_seconds
 	)
 	_scan_width = float(msg.get("scan_width", 20.0))
-	_stability_seconds = float(msg.get("stability_seconds", 0.0))
 	_radio.reset_stability()
 	stability_label.visible = _stability_seconds > 0.0
 	stability_label.text = "HOLD BOTH DIALS STEADY — 0%" if _stability_seconds > 0.0 else ""
