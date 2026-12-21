@@ -186,4 +186,10 @@ static func validate_message_pack(messages: Variant) -> bool:
 			return false
 		if float(message["tolerance"]) <= 0.0 or float(message["tolerance"]) > 20.0:
 			return false
+		if message.has("stability_seconds"):
+			var stability = message["stability_seconds"]
+			if typeof(stability) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(stability)):
+				return false
+			if float(stability) < 0.5 or float(stability) > 10.0:
+				return false
 	return true
