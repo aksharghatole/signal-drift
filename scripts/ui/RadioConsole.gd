@@ -58,6 +58,9 @@ func _load_current_target() -> void:
 		float(msg.get("target_amp", 50)),
 		float(msg.get("tolerance", 6))
 	)
+	_scan_width = float(msg.get("scan_width", 20.0))
+	scan_button.disabled = false
+	scan_label.text = "COARSE SCAN READY — SWEEP THE FREQUENCY DIAL"
 	status_label.text = "%s • %d/%d decoded" % [str(msg.get("band", "band_a")).replace("_", " ").to_upper(), MessageDB.get_decoded_ids().size(), MessageDB.get_count()]
 
 
