@@ -28,6 +28,7 @@ func run_all() -> int:
 	_test_radio_lock_result_miss()
 	_test_radio_lock_result_on_tolerance_boundary()
 	_test_coarse_frequency_scan()
+	_test_coarse_scan_console_feedback()
 	_test_timed_stability_lock()
 	_test_radio_lock_axis_grid()
 
@@ -405,6 +406,31 @@ func _test_coarse_frequency_scan() -> void:
 		_pass("coarse scan detects only its frequency window without revealing amplitude")
 	else:
 		_fail("coarse scan range, boundary, or axis isolation is incorrect")
+
+
+func _test_coarse_scan_console_feedback() -> void:
+	var scene: PackedScene = load("res://scenes/RadioConsole.tscn")
+	if scene == null:
+		_fail("radio console scene cannot load for scan feedback test")
+		return
+	var console: Node = scene.instantiate()
+	Engine.get_main_loop().root.add_child(console)
+	var frequency: Range = console.get_node("VBox/Dials/Frequency/FreqDial")
+	var label: Label = console.get_node("VBox/ScanLabel")
+	frequency.value = 24.0
+	console._on_scan_pressed()
+	var inclusive_edge := label.text.contains("RETURN DETECTED")
+	frequency.value = 23.0
+	console._on_scan_pressed()
+	var outside_band := label.text.contains("NO RETURN")
+	console._radio.clear_target()
+	console._on_scan_pressed()
+	var no_target := label.text == "NO ACTIVE SIGNAL TO SCAN"
+	console.free()
+	if inclusive_edge and outside_band and no_target:
+		_pass("radio console presents coarse-scan hit, miss, and no-target feedback")
+	else:
+		_fail("radio console coarse-scan feedback did not match the receiver state")
 
 
 func _test_timed_stability_lock() -> void:
