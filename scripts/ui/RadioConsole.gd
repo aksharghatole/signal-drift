@@ -20,11 +20,13 @@ const COOLDOWN_SECONDS := 2.0
 @onready var signal_label: Label          = $VBox/SignalLabel
 @onready var scan_button: Button           = $VBox/ScanButton
 @onready var scan_label: Label             = $VBox/ScanLabel
+@onready var stability_label: Label         = $VBox/StabilityLabel
 
 var _radio: Radio = null
 var _cooldown_remaining: float = 0.0
 var _faint_signal_found := false
 var _scan_width := 20.0
+var _stability_seconds := 0.0
 
 
 func _ready() -> void:
@@ -49,22 +51,34 @@ func _load_current_target() -> void:
 		status_label.text = "All signals decoded."
 		lock_button.disabled = true
 		scan_button.disabled = true
+		stability_label.visible = false
 		scan_label.text = "NO ACTIVE SIGNAL TO SCAN"
 		return
 
 	lock_button.disabled = false
+	_stability_seconds = float(msg.get("stability_seconds", 0.0))
 	_radio.set_target(
 		float(msg.get("target_freq", 50)),
 		float(msg.get("target_amp", 50)),
-		float(msg.get("tolerance", 6))
+		float(msg.get("tolerance", 6)),
+		_stability_seconds
 	)
 	_scan_width = float(msg.get("scan_width", 20.0))
+	_radio.reset_stability()
+	stability_label.visible = _stability_seconds > 0.0
+	stability_label.text = "HOLD BOTH DIALS STEADY — 0%" if _stability_seconds > 0.0 else ""
 	scan_button.disabled = false
 	scan_label.text = "COARSE SCAN READY — SWEEP THE FREQUENCY DIAL"
 	status_label.text = "%s • %d/%d decoded" % [str(msg.get("band", "band_a")).replace("_", " ").to_upper(), MessageDB.get_decoded_ids().size(), MessageDB.get_count()]
 
 
 func _process(delta: float) -> void:
+	if _stability_seconds > 0.0 and _radio.target != null:
+		var locked := _radio.advance_stability(delta, get_tree().paused)
+		stability_label.text = "SIGNAL STABLE — %d%%" % int(round(_radio.get_stability_progress() * 100.0))
+		if locked:
+			stability_label.text = "SIGNAL STABLE — LOCKED"
+			_on_hit()
 	if _cooldown_remaining > 0.0:
 		_cooldown_remaining -= delta
 		if _cooldown_remaining <= 0.0:
@@ -107,6 +121,9 @@ func _on_scan_pressed() -> void:
 
 
 func _on_lock_pressed() -> void:
+	if _stability_seconds > 0.0:
+		status_label.text = "Hold both dials steady to lock this transmission."
+		return
 	if _cooldown_remaining > 0.0:
 		return
 
@@ -141,6 +158,12 @@ func _on_hit() -> void:
 	# Route to the message view. The player reads the message, then
 	# presses Back to return to the next unlocked signal.
 	SceneRouter.go_to("message_view")
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		if _radio != null:
+			_radio.reset_stability()
 
 
 func _on_back_pressed() -> void:

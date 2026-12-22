@@ -28,6 +28,7 @@ func run_all() -> int:
 	_test_radio_lock_result_miss()
 	_test_radio_lock_result_on_tolerance_boundary()
 	_test_coarse_frequency_scan()
+	_test_timed_stability_lock()
 	_test_radio_lock_axis_grid()
 
 	# M5 tests
@@ -404,6 +405,31 @@ func _test_coarse_frequency_scan() -> void:
 		_pass("coarse scan detects only its frequency window without revealing amplitude")
 	else:
 		_fail("coarse scan range, boundary, or axis isolation is incorrect")
+
+
+func _test_timed_stability_lock() -> void:
+	var radio := RadioModel.new()
+	if radio.advance_stability(1.0):
+		_fail("stability lock completed without a target")
+		return
+	radio.set_target(40.0, 60.0, 5.0, 1.5)
+	radio.freq = 40.0
+	radio.amp = 60.0
+	var started := not radio.advance_stability(0.5) and is_equal_approx(radio.get_stability_progress(), 1.0 / 3.0)
+	radio.freq = 46.0
+	var drift_reset := not radio.advance_stability(0.5) and is_zero_approx(radio.get_stability_progress())
+	radio.freq = 40.0
+	var resumed := not radio.advance_stability(0.5)
+	var pause_reset := not radio.advance_stability(5.0, true) and is_zero_approx(radio.get_stability_progress())
+	var completed := radio.advance_stability(1.5)
+	var invalid_delta := not radio.advance_stability(NAN) and is_zero_approx(radio.get_stability_progress())
+	var valid_pack := [{"id":"stable", "band":"band_a", "title":"Stable", "body":"Test", "target_freq":40, "target_amp":60, "tolerance":5, "stability_seconds":1.5}]
+	var invalid_pack: Array = valid_pack.duplicate(true)
+	invalid_pack[0]["stability_seconds"] = 10.1
+	if started and drift_reset and resumed and pause_reset and completed and invalid_delta and MessageDB.validate_message_pack(valid_pack) and not MessageDB.validate_message_pack(invalid_pack):
+		_pass("timed lock requires continuous alignment and resets on drift, pause, or invalid delta")
+	else:
+		_fail("timed stability lock progression, reset, or configuration validation failed")
 
 
 func _new_radio() -> RefCounted:
