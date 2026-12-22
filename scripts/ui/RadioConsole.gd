@@ -138,7 +138,7 @@ func _on_lock_pressed() -> void:
 				return
 			AudioManager.play_sfx("decode_fail")
 			var msg: Dictionary = MessageDB.get_current()
-			status_label.text = Radio.miss_feedback(msg)
+			status_label.text = Radio.miss_feedback(msg, _radio.frequency_in_lock_range(), _radio.amplitude_in_lock_range(), true)
 		Radio.LockResult.NO_TARGET:
 			status_label.text = "No target set."
 

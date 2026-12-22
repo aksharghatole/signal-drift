@@ -974,10 +974,16 @@ func _test_optional_miss_hints() -> void:
 	var first := RadioModel.miss_feedback(MessageDB.get_by_id("msg_001"))
 	var legacy := RadioModel.miss_feedback({"id": "legacy"})
 	var blank := RadioModel.miss_feedback({"hint": "   "})
-	if hinted == "The ridge beacon is holding. Tune frequency and amplitude independently; both need to settle in range." and first == "The ridge beacon is still holding. Sweep frequency slowly until the return improves, then adjust amplitude separately to steady the signal." and legacy == "No signal at this position." and blank == "No signal at this position.":
-		_pass("Radio: contextual miss hints preserve generic feedback for legacy or blank hints")
+	var both_aligned := RadioModel.miss_feedback({"hint": "Keep listening."}, true, true, true)
+	var frequency_only := RadioModel.miss_feedback({"hint": "Keep listening."}, true, false, true)
+	var amplitude_only := RadioModel.miss_feedback({"hint": "Keep listening."}, false, true, true)
+	var neither_aligned := RadioModel.miss_feedback({"hint": "Keep listening."}, false, false, true)
+	var observations_distinct := both_aligned.ends_with("Receiver: FREQUENCY IN RANGE; AMPLITUDE IN RANGE.") and frequency_only.ends_with("Receiver: FREQUENCY IN RANGE; AMPLITUDE STILL SEARCHING.") and amplitude_only.ends_with("Receiver: FREQUENCY STILL SEARCHING; AMPLITUDE IN RANGE.") and neither_aligned.ends_with("Receiver: FREQUENCY STILL SEARCHING; AMPLITUDE STILL SEARCHING.")
+	var no_coordinates := not both_aligned.contains("34") and not both_aligned.contains("61")
+	if hinted == "The ridge beacon is holding. Tune frequency and amplitude independently; both need to settle in range." and first == "The ridge beacon is still holding. Sweep frequency slowly until the return improves, then adjust amplitude separately to steady the signal." and legacy == "No signal at this position." and blank == "No signal at this position." and observations_distinct and no_coordinates:
+		_pass("Radio: miss clues combine authored hints with non-coordinate receiver observations")
 	else:
-		_fail("Radio: optional miss hint fallback changed (hinted='%s', first='%s', legacy='%s', blank='%s')" % [hinted, first, legacy, blank])
+		_fail("Radio: contextual miss hint or receiver observation behavior changed")
 
 
 func _test_catalog_isolation() -> void:

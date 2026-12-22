@@ -66,9 +66,15 @@ func scan_frequency_band(width: float = 20.0) -> bool:
 
 
 ## Text shown after a missed lock; legacy messages keep the original generic feedback.
-static func miss_feedback(message: Dictionary) -> String:
+## Optional receiver observations narrow the search without exposing target coordinates.
+static func miss_feedback(message: Dictionary, frequency_aligned: bool = false, amplitude_aligned: bool = false, include_observation: bool = false) -> String:
 	var hint := str(message.get("hint", "")).strip_edges()
-	return hint if not hint.is_empty() else "No signal at this position."
+	var feedback := hint if not hint.is_empty() else "No signal at this position."
+	if not include_observation:
+		return feedback
+	var frequency_state := "IN RANGE" if frequency_aligned else "STILL SEARCHING"
+	var amplitude_state := "IN RANGE" if amplitude_aligned else "STILL SEARCHING"
+	return "%s\nReceiver: FREQUENCY %s; AMPLITUDE %s." % [feedback, frequency_state, amplitude_state]
 
 
 ## Set the current puzzle.
