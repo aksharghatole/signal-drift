@@ -30,6 +30,7 @@ func run_all() -> int:
 	_test_coarse_frequency_scan()
 	_test_coarse_scan_console_feedback()
 	_test_timed_stability_lock()
+	_test_advanced_lock_accessibility_modes()
 	_test_radio_lock_axis_grid()
 
 	# M5 tests
@@ -1048,3 +1049,34 @@ func _test_radio_lock_axis_grid() -> void:
 		_fail("Radio: cleared target retains lock feedback")
 		return
 	_pass("Radio: all 25 axis boundary combinations and target clearing agree")
+
+
+## Advanced campaign locks remain solvable with optional audio and motion disabled.
+func _test_advanced_lock_accessibility_modes() -> void:
+	var previous_volume: float = AudioManager.master_volume
+	var previous_motion: bool = AudioManager.reduced_motion
+	AudioManager.set_master_volume(0.0)
+	AudioManager.reduced_motion = true
+
+	var radio := RadioModel.new()
+	var sixth: Dictionary = MessageDB.get_by_id("msg_006")
+	radio.set_target(
+		float(sixth.get("target_freq", -1)),
+		float(sixth.get("target_amp", -1)),
+		float(sixth.get("tolerance", -1)),
+		float(sixth.get("stability_seconds", 0.0))
+	)
+	radio.freq = float(sixth.get("target_freq", -1))
+	var scan_detected := radio.scan_frequency_band(float(sixth.get("scan_width", 20.0)))
+	radio.freq = float(sixth.get("target_freq", -1))
+	radio.amp = float(sixth.get("target_amp", -1))
+	var stable_lock := radio.advance_stability(float(sixth.get("stability_seconds", 0.0)))
+	var muted := is_zero_approx(AudioManager.master_volume)
+	var motion_disabled := AudioManager.reduced_motion
+
+	AudioManager.set_master_volume(previous_volume)
+	AudioManager.reduced_motion = previous_motion
+	if scan_detected and stable_lock and muted and motion_disabled:
+		_pass("advanced scan and timed lock remain solvable with audio muted and reduced motion enabled")
+	else:
+		_fail("optional audio or motion preferences blocked the advanced radio puzzle")
