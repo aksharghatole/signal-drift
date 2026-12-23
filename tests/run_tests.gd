@@ -475,11 +475,11 @@ func _test_timed_stability_console_lifecycle() -> void:
 	Engine.get_main_loop().root.add_child(console)
 	var label: Label = console.get_node("VBox/StabilityLabel")
 	var lock_button: Button = console.get_node("VBox/LockButton")
-	var configured := console._stability_seconds == 1.5 and label.visible
+	var configured: bool = console._stability_seconds == 1.5 and label.visible
 	console._radio.freq = 27.0
 	console._radio.amp = 16.0
 	console._on_lock_pressed()
-	var manual_lock_blocked := MessageDB.get_decoded_ids().size() == 5 and console.get_node("VBox/StatusLabel").text.contains("Hold both dials steady")
+	var manual_lock_blocked: bool = MessageDB.get_decoded_ids().size() == 5 and console.get_node("VBox/StatusLabel").text.contains("Hold both dials steady")
 	console._process(0.5)
 	var progress_started := is_equal_approx(console._radio.get_stability_progress(), 1.0 / 3.0)
 	console._notification(Node.NOTIFICATION_APPLICATION_PAUSED)
@@ -489,7 +489,7 @@ func _test_timed_stability_console_lifecycle() -> void:
 	console._radio.amp = 30.0
 	console._process(0.1)
 	var drift_cleared := is_zero_approx(console._radio.get_stability_progress())
-	var current_unchanged := MessageDB.get_current().get("id") == "msg_006"
+	var current_unchanged: bool = MessageDB.get_current().get("id") == "msg_006"
 	console.free()
 	MessageDB.reset()
 	if configured and manual_lock_blocked and progress_started and pause_cleared and resumed and drift_cleared and current_unchanged:
