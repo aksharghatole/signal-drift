@@ -30,6 +30,7 @@ func run_all() -> int:
 	_test_coarse_frequency_scan()
 	_test_coarse_scan_console_feedback()
 	_test_timed_stability_lock()
+	_test_stability_rejects_stalled_frame()
 	_test_timed_stability_console_lifecycle()
 	_test_radio_lock_axis_grid()
 
@@ -458,6 +459,20 @@ func _test_timed_stability_lock() -> void:
 		_pass("timed lock requires continuous alignment and resets on drift, pause, or invalid delta")
 	else:
 		_fail("timed stability lock progression, reset, or configuration validation failed")
+
+
+func _test_stability_rejects_stalled_frame() -> void:
+	var radio := RadioModel.new()
+	radio.set_target(40.0, 60.0, 5.0, 1.5)
+	radio.freq = 40.0
+	radio.amp = 60.0
+	var normal_frame := not radio.advance_stability(0.25) and is_equal_approx(radio.get_stability_progress(), 1.0 / 6.0)
+	var stalled_frame := not radio.advance_stability(0.251) and is_zero_approx(radio.get_stability_progress())
+	var resumed := not radio.advance_stability(0.25) and is_equal_approx(radio.get_stability_progress(), 1.0 / 6.0)
+	if normal_frame and stalled_frame and resumed:
+		_pass("stalled frames reset stability instead of completing a timed lock")
+	else:
+		_fail("stability lock counted a long frame gap as sustained alignment")
 
 
 func _test_timed_stability_console_lifecycle() -> void:
