@@ -30,6 +30,7 @@ func run_all() -> int:
 	_test_coarse_frequency_scan()
 	_test_coarse_scan_console_feedback()
 	_test_timed_stability_lock()
+	_test_timed_stability_console_lifecycle()
 	_test_radio_lock_axis_grid()
 
 	# M5 tests
@@ -456,6 +457,45 @@ func _test_timed_stability_lock() -> void:
 		_pass("timed lock requires continuous alignment and resets on drift, pause, or invalid delta")
 	else:
 		_fail("timed stability lock progression, reset, or configuration validation failed")
+
+
+func _test_timed_stability_console_lifecycle() -> void:
+	MessageDB.reset()
+	for message_id in ["msg_001", "msg_002", "msg_003", "msg_004", "msg_005"]:
+		if not MessageDB.record_decode(message_id):
+			_fail("could not unlock timed stability transmission")
+			MessageDB.reset()
+			return
+	var scene: PackedScene = load("res://scenes/RadioConsole.tscn")
+	if scene == null:
+		_fail("radio console scene cannot load for timed-lock lifecycle test")
+		MessageDB.reset()
+		return
+	var console: Node = scene.instantiate()
+	Engine.get_main_loop().root.add_child(console)
+	var label: Label = console.get_node("VBox/StabilityLabel")
+	var lock_button: Button = console.get_node("VBox/LockButton")
+	var configured: bool = console._stability_seconds == 1.5 and label.visible
+	console._radio.freq = 27.0
+	console._radio.amp = 16.0
+	console._on_lock_pressed()
+	var manual_lock_blocked: bool = MessageDB.get_decoded_ids().size() == 5 and console.get_node("VBox/StatusLabel").text.contains("Hold both dials steady")
+	console._process(0.5)
+	var progress_started := is_equal_approx(console._radio.get_stability_progress(), 1.0 / 3.0)
+	console._notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	var pause_cleared := is_zero_approx(console._radio.get_stability_progress())
+	console._process(0.5)
+	var resumed := is_equal_approx(console._radio.get_stability_progress(), 1.0 / 3.0)
+	console._radio.amp = 30.0
+	console._process(0.1)
+	var drift_cleared := is_zero_approx(console._radio.get_stability_progress())
+	var current_unchanged: bool = MessageDB.get_current().get("id") == "msg_006"
+	console.free()
+	MessageDB.reset()
+	if configured and manual_lock_blocked and progress_started and pause_cleared and resumed and drift_cleared and current_unchanged:
+		_pass("timed-lock console blocks manual bypass and resets progress on pause or dial drift")
+	else:
+		_fail("timed-lock console lifecycle, pause reset, or drift reset failed")
 
 
 func _new_radio() -> RefCounted:
