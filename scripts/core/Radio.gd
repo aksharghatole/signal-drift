@@ -87,12 +87,17 @@ func clear_target() -> void:
 	target = null
 
 
+## A single stalled frame must not count as sustained signal stability.
+## Normal 60/30 FPS frames are accepted; larger gaps reset the hold.
+const MAX_STABILITY_FRAME_DELTA := 0.25
+
+
 ## Advance a timed lock only while both dials remain inside the lock window.
-## Pausing or invalid frame deltas never contribute progress.
+## Pausing, invalid deltas, and long frame gaps never contribute progress.
 func advance_stability(delta: float, paused: bool = false) -> bool:
 	if target == null or target.stability_seconds <= 0.0:
 		return false
-	if paused or not is_finite(delta) or delta <= 0.0:
+	if paused or not is_finite(delta) or delta <= 0.0 or delta > MAX_STABILITY_FRAME_DELTA:
 		reset_stability()
 		return false
 	if not target.matches(freq, amp):
