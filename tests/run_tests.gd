@@ -1066,6 +1066,7 @@ func _test_advanced_lock_accessibility_modes() -> void:
 		float(sixth.get("tolerance", -1)),
 		float(sixth.get("stability_seconds", 0.0))
 	)
+	radio.freq = float(sixth.get("target_freq", -1))
 	var scan_detected := radio.scan_frequency_band(float(sixth.get("scan_width", 20.0)))
 	radio.freq = float(sixth.get("target_freq", -1))
 	radio.amp = float(sixth.get("target_amp", -1))
