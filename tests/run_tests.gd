@@ -50,6 +50,7 @@ func run_all() -> int:
 	_test_signal_quality_boundary_continuity()
 	_test_axis_alignment_feedback()
 	_test_faint_signal_target()
+	_test_faint_signal_console_discovery()
 	_test_rotary_controls()
 	_test_audio_streams()
 	_test_audio_preferences()
@@ -964,6 +965,29 @@ func _test_faint_signal_target() -> void:
 		_pass("faint signal has a tight independent tuning window")
 	else:
 		_fail("faint signal tuning window is invalid")
+
+
+func _test_faint_signal_console_discovery() -> void:
+	MessageDB.reset()
+	var scene: PackedScene = load("res://scenes/RadioConsole.tscn")
+	if scene == null:
+		_fail("radio console scene cannot load for faint-signal discovery test")
+		return
+	var console: Node = scene.instantiate()
+	Engine.get_main_loop().root.add_child(console)
+	console._radio.freq = 0.0
+	console._radio.amp = 100.0
+	console._on_lock_pressed()
+	var discovered: bool = console._faint_signal_found and console.get_node("VBox/StatusLabel").text == "…I thought this band was empty."
+	var campaign_untouched: bool = MessageDB.get_decoded_ids().is_empty() and MessageDB.get_current().get("id") == "msg_001"
+	console._on_lock_pressed()
+	var discovery_not_repeated: bool = console._faint_signal_found and MessageDB.get_decoded_ids().is_empty() and MessageDB.get_current().get("id") == "msg_001"
+	console.free()
+	MessageDB.reset()
+	if discovered and campaign_untouched and discovery_not_repeated:
+		_pass("faint-signal discovery is one-time and never consumes campaign progression")
+	else:
+		_fail("faint-signal discovery changed campaign progress or repeated its first-contact response")
 
 
 func _test_message_pack_validation() -> void:
