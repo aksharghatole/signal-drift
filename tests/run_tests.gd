@@ -31,6 +31,7 @@ func run_all() -> int:
 	_test_coarse_scan_console_feedback()
 	_test_timed_stability_lock()
 	_test_stability_rejects_stalled_frame()
+	_test_stability_progress_is_scoped_to_target()
 	_test_timed_stability_console_lifecycle()
 	_test_radio_lock_axis_grid()
 
@@ -476,6 +477,27 @@ func _test_stability_rejects_stalled_frame() -> void:
 		_pass("stalled frames reset stability instead of completing a timed lock")
 	else:
 		_fail("stability lock counted a long frame gap as sustained alignment")
+
+
+func _test_stability_progress_is_scoped_to_target() -> void:
+	var radio := RadioModel.new()
+	radio.set_target(40.0, 60.0, 5.0, 1.5)
+	radio.freq = 40.0
+	radio.amp = 60.0
+	var first_progress := not radio.advance_stability(0.25) and is_equal_approx(radio.get_stability_progress(), 1.0 / 6.0)
+	radio.set_target(72.0, 38.0, 5.0, 1.5)
+	var replacement_reset := is_zero_approx(radio.get_stability_progress())
+	radio.freq = 72.0
+	radio.amp = 38.0
+	var replacement_starts_fresh := not radio.advance_stability(0.25) and is_equal_approx(radio.get_stability_progress(), 1.0 / 6.0)
+	radio.clear_target()
+	var clear_reset := is_zero_approx(radio.get_stability_progress()) and not radio.advance_stability(1.5)
+	radio.set_target(18.0, 87.0, 5.0, 1.5)
+	var next_target_starts_empty := is_zero_approx(radio.get_stability_progress())
+	if first_progress and replacement_reset and replacement_starts_fresh and clear_reset and next_target_starts_empty:
+		_pass("timed-lock progress is isolated to its active transmission")
+	else:
+		_fail("timed-lock progress leaked across target replacement or clearing")
 
 
 func _test_timed_stability_console_lifecycle() -> void:
