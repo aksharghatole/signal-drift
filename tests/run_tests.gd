@@ -444,19 +444,22 @@ func _test_timed_stability_lock() -> void:
 	radio.set_target(40.0, 60.0, 5.0, 1.5)
 	radio.freq = 40.0
 	radio.amp = 60.0
-	var started := not radio.advance_stability(0.5) and is_equal_approx(radio.get_stability_progress(), 1.0 / 3.0)
+	var started := not radio.advance_stability(0.25) and is_equal_approx(radio.get_stability_progress(), 1.0 / 6.0)
 	radio.freq = 46.0
-	var drift_reset := not radio.advance_stability(0.5) and is_zero_approx(radio.get_stability_progress())
+	var drift_reset := not radio.advance_stability(0.25) and is_zero_approx(radio.get_stability_progress())
 	radio.freq = 40.0
-	var resumed := not radio.advance_stability(0.5)
+	var resumed := not radio.advance_stability(0.25) and is_equal_approx(radio.get_stability_progress(), 1.0 / 6.0)
 	var pause_reset := not radio.advance_stability(5.0, true) and is_zero_approx(radio.get_stability_progress())
-	var completed := radio.advance_stability(1.5)
+	var completed := false
+	for frame in range(6):
+		completed = radio.advance_stability(0.25)
+	var full_hold := completed and is_equal_approx(radio.get_stability_progress(), 1.0)
 	var invalid_delta := not radio.advance_stability(NAN) and is_zero_approx(radio.get_stability_progress())
 	var valid_pack := [{"id":"stable", "band":"band_a", "title":"Stable", "body":"Test", "target_freq":40, "target_amp":60, "tolerance":5, "stability_seconds":1.5}]
 	var invalid_pack: Array = valid_pack.duplicate(true)
 	invalid_pack[0]["stability_seconds"] = 10.1
-	if started and drift_reset and resumed and pause_reset and completed and invalid_delta and MessageDB.validate_message_pack(valid_pack) and not MessageDB.validate_message_pack(invalid_pack):
-		_pass("timed lock requires continuous alignment and resets on drift, pause, or invalid delta")
+	if started and drift_reset and resumed and pause_reset and full_hold and invalid_delta and MessageDB.validate_message_pack(valid_pack) and not MessageDB.validate_message_pack(invalid_pack):
+		_pass("timed lock accumulates valid frames and resets on drift, pause, or invalid delta")
 	else:
 		_fail("timed stability lock progression, reset, or configuration validation failed")
 
@@ -496,12 +499,12 @@ func _test_timed_stability_console_lifecycle() -> void:
 	console._radio.amp = 16.0
 	console._on_lock_pressed()
 	var manual_lock_blocked: bool = MessageDB.get_decoded_ids().size() == 5 and console.get_node("VBox/StatusLabel").text.contains("Hold both dials steady")
-	console._process(0.5)
-	var progress_started := is_equal_approx(console._radio.get_stability_progress(), 1.0 / 3.0)
+	console._process(0.25)
+	var progress_started := is_equal_approx(console._radio.get_stability_progress(), 1.0 / 6.0)
 	console._notification(Node.NOTIFICATION_APPLICATION_PAUSED)
 	var pause_cleared := is_zero_approx(console._radio.get_stability_progress())
-	console._process(0.5)
-	var resumed := is_equal_approx(console._radio.get_stability_progress(), 1.0 / 3.0)
+	console._process(0.25)
+	var resumed := is_equal_approx(console._radio.get_stability_progress(), 1.0 / 6.0)
 	console._radio.amp = 30.0
 	console._process(0.1)
 	var drift_cleared := is_zero_approx(console._radio.get_stability_progress())
