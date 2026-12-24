@@ -505,14 +505,18 @@ func _test_timed_stability_console_lifecycle() -> void:
 	var pause_cleared := is_zero_approx(console._radio.get_stability_progress())
 	console._process(0.25)
 	var resumed := is_equal_approx(console._radio.get_stability_progress(), 1.0 / 6.0)
+	console._notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT)
+	var focus_cleared := is_zero_approx(console._radio.get_stability_progress())
+	console._process(0.25)
+	var focus_resumed := is_equal_approx(console._radio.get_stability_progress(), 1.0 / 6.0)
 	console._radio.amp = 30.0
 	console._process(0.1)
 	var drift_cleared := is_zero_approx(console._radio.get_stability_progress())
 	var current_unchanged: bool = MessageDB.get_current().get("id") == "msg_006"
 	console.free()
 	MessageDB.reset()
-	if configured and manual_lock_blocked and progress_started and pause_cleared and resumed and drift_cleared and current_unchanged:
-		_pass("timed-lock console blocks manual bypass and resets progress on pause or dial drift")
+	if configured and manual_lock_blocked and progress_started and pause_cleared and resumed and focus_cleared and focus_resumed and drift_cleared and current_unchanged:
+		_pass("timed-lock console blocks manual bypass and resets progress on pause, focus loss, or dial drift")
 	else:
 		_fail("timed-lock console lifecycle, pause reset, or drift reset failed")
 
