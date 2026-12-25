@@ -39,6 +39,7 @@ func run_all() -> int:
 	_test_messages_json_exists_and_parses()
 	_test_messages_have_required_fields()
 	_test_optional_miss_hints()
+	_test_all_transmissions_have_actionable_clues()
 	_test_message_pack_validation()
 	_test_catalog_isolation()
 	_test_message_db_autoload_registered()
@@ -1119,6 +1120,28 @@ func _test_optional_miss_hints() -> void:
 		_pass("Radio: miss clues combine authored hints with non-coordinate receiver observations")
 	else:
 		_fail("Radio: contextual miss hint or receiver observation behavior changed")
+
+
+func _test_all_transmissions_have_actionable_clues() -> void:
+	var messages: Array = MessageDB.get_all()
+	var seen_hints := {}
+	var valid := messages.size() == 6
+	for message in messages:
+		var hint := str(message.get("hint", "")).strip_edges()
+		var frequency := str(int(message.get("target_freq", -1)))
+		var amplitude := str(int(message.get("target_amp", -1)))
+		if hint.is_empty() or seen_hints.has(hint):
+			valid = false
+		seen_hints[hint] = true
+		if hint.contains(frequency) or hint.contains(amplitude):
+			valid = false
+		var feedback := RadioModel.miss_feedback(message, false, false, true)
+		if not feedback.begins_with(hint + "\nReceiver: FREQUENCY STILL SEARCHING; AMPLITUDE STILL SEARCHING."):
+			valid = false
+	if valid and seen_hints.size() == messages.size():
+		_pass("every transmission presents a distinct clue without exposing target coordinates")
+	else:
+		_fail("a transmission clue is missing, duplicated, coordinate-revealing, or not surfaced after a miss")
 
 
 func _test_catalog_isolation() -> void:
