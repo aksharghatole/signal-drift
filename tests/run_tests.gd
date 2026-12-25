@@ -1136,7 +1136,7 @@ func _test_all_transmissions_have_actionable_clues() -> void:
 		if hint.contains(frequency) or hint.contains(amplitude):
 			valid = false
 		var feedback := RadioModel.miss_feedback(message, false, false, true)
-		if not feedback.begins_with(hint + "\\nReceiver: FREQUENCY STILL SEARCHING; AMPLITUDE STILL SEARCHING."):
+		if not feedback.begins_with(hint + "\nReceiver: FREQUENCY STILL SEARCHING; AMPLITUDE STILL SEARCHING."):
 			valid = false
 	if valid and seen_hints.size() == messages.size():
 		_pass("every transmission presents a distinct clue without exposing target coordinates")
