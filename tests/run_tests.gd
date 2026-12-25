@@ -28,6 +28,7 @@ func run_all() -> int:
 	_test_radio_lock_result_miss()
 	_test_radio_lock_result_on_tolerance_boundary()
 	_test_coarse_frequency_scan()
+	_test_coarse_scan_rejects_nonfinite_width()
 	_test_coarse_scan_console_feedback()
 	_test_timed_stability_lock()
 	_test_stability_rejects_stalled_frame()
@@ -410,6 +411,24 @@ func _test_coarse_frequency_scan() -> void:
 		_pass("coarse scan detects only its frequency window without revealing amplitude")
 	else:
 		_fail("coarse scan range, boundary, or axis isolation is incorrect")
+
+
+
+## Invalid scan windows must fail closed rather than report misleading returns.
+func _test_coarse_scan_rejects_nonfinite_width() -> void:
+	var radio := RadioModel.new()
+	radio.set_target(34.0, 61.0, 6.0)
+	radio.freq = 34.0
+	var maximum_width := radio.scan_frequency_band(100.0)
+	var invalid_widths := [0.0, 100.01, NAN, INF, -INF]
+	var all_rejected := true
+	for width in invalid_widths:
+		if radio.scan_frequency_band(width):
+			all_rejected = false
+	if maximum_width and all_rejected:
+		_pass("coarse scan accepts its maximum valid window and rejects zero, oversized, or nonfinite widths")
+	else:
+		_fail("coarse scan accepted an invalid width or rejected its maximum valid window")
 
 
 func _test_coarse_scan_console_feedback() -> void:
@@ -1061,6 +1080,19 @@ func _test_message_pack_validation() -> void:
 		_pass("zero-tolerance puzzle is rejected")
 	else:
 		_fail("zero-tolerance puzzle was accepted")
+
+	var valid_scan_widths: Array = valid.duplicate(true)
+	valid_scan_widths[0]["scan_width"] = 1.0
+	if not MessageDB.validate_message_pack(valid_scan_widths):
+		_fail("minimum valid coarse-scan width was rejected")
+	valid_scan_widths[0]["scan_width"] = 100.0
+	if not MessageDB.validate_message_pack(valid_scan_widths):
+		_fail("maximum valid coarse-scan width was rejected")
+	for width in [0.0, 100.01, NAN, INF, -INF, "wide", null]:
+		var invalid_scan_width: Array = valid.duplicate(true)
+		invalid_scan_width[0]["scan_width"] = width
+		if MessageDB.validate_message_pack(invalid_scan_width):
+			_fail("invalid coarse-scan width was accepted: %s" % str(width))
 	for field in ["target_freq", "target_amp", "tolerance"]:
 		for value in [NAN, INF, -INF]:
 			var invalid_number: Array = valid.duplicate(true)
