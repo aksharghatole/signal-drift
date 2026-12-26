@@ -476,10 +476,18 @@ func _test_timed_stability_lock() -> void:
 		completed = radio.advance_stability(0.25)
 	var full_hold := completed and is_equal_approx(radio.get_stability_progress(), 1.0)
 	var invalid_delta := not radio.advance_stability(NAN) and is_zero_approx(radio.get_stability_progress())
+	var zero_started := not radio.advance_stability(0.1) and radio.get_stability_progress() > 0.0
+	var zero_reset := not radio.advance_stability(0.0) and is_zero_approx(radio.get_stability_progress())
+	var negative_started := not radio.advance_stability(0.1) and radio.get_stability_progress() > 0.0
+	var negative_reset := not radio.advance_stability(-0.01) and is_zero_approx(radio.get_stability_progress())
+	var positive_infinity_started := not radio.advance_stability(0.1) and radio.get_stability_progress() > 0.0
+	var positive_infinity_reset := not radio.advance_stability(INF) and is_zero_approx(radio.get_stability_progress())
+	var negative_infinity_started := not radio.advance_stability(0.1) and radio.get_stability_progress() > 0.0
+	var negative_infinity_reset := not radio.advance_stability(-INF) and is_zero_approx(radio.get_stability_progress())
 	var valid_pack := [{"id":"stable", "band":"band_a", "title":"Stable", "body":"Test", "target_freq":40, "target_amp":60, "tolerance":5, "stability_seconds":1.5}]
 	var invalid_pack: Array = valid_pack.duplicate(true)
 	invalid_pack[0]["stability_seconds"] = 10.1
-	if started and drift_reset and resumed and pause_reset and full_hold and invalid_delta and MessageDB.validate_message_pack(valid_pack) and not MessageDB.validate_message_pack(invalid_pack):
+	if started and drift_reset and resumed and pause_reset and full_hold and invalid_delta and zero_started and zero_reset and negative_started and negative_reset and positive_infinity_started and positive_infinity_reset and negative_infinity_started and negative_infinity_reset and MessageDB.validate_message_pack(valid_pack) and not MessageDB.validate_message_pack(invalid_pack):
 		_pass("timed lock accumulates valid frames and resets on drift, pause, or invalid delta")
 	else:
 		_fail("timed stability lock progression, reset, or configuration validation failed")
