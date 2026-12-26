@@ -61,6 +61,7 @@ func run_all() -> int:
 	_test_settings_volume_persists_immediately()
 	_test_reduced_motion_preference_persists()
 	_test_colorblind_palette_preference_persists()
+	_test_waveform_colorblind_palette()
 	_test_ambient_mute_and_resume()
 	_test_reading_preference()
 	_test_accessible_message_reveal()
@@ -1220,3 +1221,23 @@ func _test_radio_lock_axis_grid() -> void:
 		_fail("Radio: cleared target retains lock feedback")
 		return
 	_pass("Radio: all 25 axis boundary combinations and target clearing agree")
+
+
+func _test_waveform_colorblind_palette() -> void:
+	var previous_palette: bool = AudioManager.colorblind_palette
+	var waveform_script: GDScript = load("res://scripts/core/WaveformDisplay.gd")
+	var waveform: Control = waveform_script.new()
+	AudioManager.colorblind_palette = false
+	var standard_low: Color = waveform.signal_color(0.0)
+	var standard_high: Color = waveform.signal_color(1.0)
+	AudioManager.colorblind_palette = true
+	var accessible_low: Color = waveform.signal_color(0.0)
+	var accessible_high: Color = waveform.signal_color(1.0)
+	var clamped_low: Color = waveform.signal_color(-1.0)
+	var clamped_high: Color = waveform.signal_color(2.0)
+	AudioManager.colorblind_palette = previous_palette
+	waveform.free()
+	if accessible_low == Color("#f2c14e") and accessible_high == Color("#4ea5ff") and accessible_low != standard_low and accessible_high != standard_high and clamped_low == accessible_low and clamped_high == accessible_high:
+		_pass("waveform uses distinct colorblind palette endpoints and clamps signal quality")
+	else:
+		_fail("waveform colorblind palette or signal-quality clamping failed")
