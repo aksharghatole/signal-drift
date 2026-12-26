@@ -50,6 +50,7 @@ func run_all() -> int:
 	_test_codex_shows_only_decoded_messages()
 	_test_save_round_trip_and_erase()
 	_test_invalid_save_preserves_progress()
+	_test_restore_decoded_ids_is_transactional()
 	_test_signal_quality()
 	_test_signal_quality_boundary_continuity()
 	_test_axis_alignment_feedback()
@@ -746,6 +747,36 @@ func _test_invalid_save_preserves_progress() -> void:
 		_pass("invalid saves rejected without modifying the current session")
 	else:
 		_fail("invalid save accepted or live progress was modified")
+
+
+## A failed restore must roll back the complete session, including its last decoded entry.
+func _test_restore_decoded_ids_is_transactional() -> void:
+	MessageDB.reset()
+	var completed_ids: Array[String] = ["msg_001", "msg_002", "msg_003", "msg_004", "msg_005", "msg_006"]
+	var restored_complete_campaign := MessageDB.restore_decoded_ids(completed_ids)
+	var complete_state := MessageDB.get_decoded_ids() == completed_ids and MessageDB.get_last_decoded().get("id") == "msg_006" and MessageDB.get_current().is_empty()
+	var invalid_sequences: Array = [
+		["msg_001", "msg_003"],
+		["msg_001", "msg_001"],
+		["msg_001", "unknown_message"],
+		["msg_001", 42],
+		["msg_001", null],
+	]
+	var rollback_preserved := true
+	for sequence in invalid_sequences:
+		if MessageDB.restore_decoded_ids(sequence):
+			rollback_preserved = false
+			break
+		if MessageDB.get_decoded_ids() != completed_ids or MessageDB.get_last_decoded().get("id") != "msg_006" or not MessageDB.get_current().is_empty():
+			rollback_preserved = false
+			break
+	var empty_restore := MessageDB.restore_decoded_ids([])
+	var empty_state := MessageDB.get_decoded_ids().is_empty() and MessageDB.get_last_decoded().is_empty() and MessageDB.get_current().get("id") == "msg_001"
+	MessageDB.reset()
+	if restored_complete_campaign and complete_state and rollback_preserved and empty_restore and empty_state:
+		_pass("message restore accepts a completed campaign and transactionally rolls back invalid sequences")
+	else:
+		_fail("message restore corrupted completed progress or accepted an invalid sequence")
 
 
 func _test_signal_quality() -> void:
