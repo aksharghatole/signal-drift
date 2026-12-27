@@ -772,8 +772,10 @@ func _test_restore_decoded_ids_is_transactional() -> void:
 			break
 	var empty_restore := MessageDB.restore_decoded_ids([])
 	var empty_state: bool = MessageDB.get_decoded_ids().is_empty() and MessageDB.get_last_decoded().is_empty() and MessageDB.get_current().get("id") == "msg_001"
+	var legacy_restore := MessageDB.restore_decoded_ids(["msg_001", "msg_002", "msg_003"])
+	var legacy_progress_preserved: bool = legacy_restore and MessageDB.get_decoded_ids() == ["msg_001", "msg_002", "msg_003"] and MessageDB.get_current().get("id") == "msg_004"
 	MessageDB.reset()
-	if restored_complete_campaign and complete_state and rollback_preserved and empty_restore and empty_state:
+	if restored_complete_campaign and complete_state and rollback_preserved and empty_restore and empty_state and legacy_progress_preserved:
 		_pass("message restore accepts a completed campaign and transactionally rolls back invalid sequences")
 	else:
 		_fail("message restore corrupted completed progress or accepted an invalid sequence")
