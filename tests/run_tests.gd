@@ -754,7 +754,7 @@ func _test_restore_decoded_ids_is_transactional() -> void:
 	MessageDB.reset()
 	var completed_ids: Array[String] = ["msg_001", "msg_002", "msg_003", "msg_004", "msg_005", "msg_006"]
 	var restored_complete_campaign := MessageDB.restore_decoded_ids(completed_ids)
-	var complete_state := MessageDB.get_decoded_ids() == completed_ids and MessageDB.get_last_decoded().get("id") == "msg_006" and MessageDB.get_current().is_empty()
+	var complete_state: bool = MessageDB.get_decoded_ids() == completed_ids and MessageDB.get_last_decoded().get("id") == "msg_006" and MessageDB.get_current().is_empty()
 	var invalid_sequences: Array = [
 		["msg_001", "msg_003"],
 		["msg_001", "msg_001"],
@@ -771,7 +771,7 @@ func _test_restore_decoded_ids_is_transactional() -> void:
 			rollback_preserved = false
 			break
 	var empty_restore := MessageDB.restore_decoded_ids([])
-	var empty_state := MessageDB.get_decoded_ids().is_empty() and MessageDB.get_last_decoded().is_empty() and MessageDB.get_current().get("id") == "msg_001"
+	var empty_state: bool = MessageDB.get_decoded_ids().is_empty() and MessageDB.get_last_decoded().is_empty() and MessageDB.get_current().get("id") == "msg_001"
 	MessageDB.reset()
 	if restored_complete_campaign and complete_state and rollback_preserved and empty_restore and empty_state:
 		_pass("message restore accepts a completed campaign and transactionally rolls back invalid sequences")
