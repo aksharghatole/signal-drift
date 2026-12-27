@@ -42,6 +42,7 @@ func run_all() -> int:
 	_test_optional_miss_hints()
 	_test_all_transmissions_have_actionable_clues()
 	_test_message_pack_validation()
+	_test_message_pack_document_version()
 	_test_catalog_isolation()
 	_test_message_db_autoload_registered()
 
@@ -1061,6 +1062,30 @@ func _test_faint_signal_console_discovery() -> void:
 		_pass("faint-signal discovery is one-time and never consumes campaign progression")
 	else:
 		_fail("faint-signal discovery changed campaign progress or repeated its first-contact response")
+
+
+func _test_message_pack_document_version() -> void:
+	var valid_messages := [{
+		"id": "versioned",
+		"band": "band_a",
+		"title": "Versioned transmission",
+		"body": "A versioned test message.",
+		"target_freq": 50,
+		"target_amp": 40,
+		"tolerance": 6
+	}]
+	var valid_document := {"version": 1, "messages": valid_messages}
+	var accepts_current := MessageDB.validate_message_pack_document(valid_document)
+	var missing_version := MessageDB.validate_message_pack_document({"messages": valid_messages})
+	var string_version := MessageDB.validate_message_pack_document({"version": "1", "messages": valid_messages})
+	var fractional_version := MessageDB.validate_message_pack_document({"version": 1.0, "messages": valid_messages})
+	var future_version := MessageDB.validate_message_pack_document({"version": 2, "messages": valid_messages})
+	var invalid_messages := MessageDB.validate_message_pack_document({"version": 1, "messages": "not-an-array"})
+	var invalid_document := MessageDB.validate_message_pack_document(["version", 1])
+	if accepts_current and not missing_version and not string_version and not fractional_version and not future_version and not invalid_messages and not invalid_document:
+		_pass("versioned message-pack validation accepts v1 and rejects missing, malformed, or unsupported versions")
+	else:
+		_fail("versioned message-pack validation accepted an unsupported document")
 
 
 func _test_message_pack_validation() -> void:
