@@ -1237,7 +1237,7 @@ func _test_waveform_colorblind_palette() -> void:
 	var clamped_high: Color = waveform.signal_color(2.0)
 	AudioManager.colorblind_palette = previous_palette
 	waveform.free()
-	if accessible_low == Color("#f2c14e") and accessible_high == Color("#4ea5ff") and accessible_low != standard_low and accessible_high != standard_high and clamped_low == accessible_low and clamped_high == accessible_high:
+	if accessible_low.is_equal_approx(Color("#f2c14e")) and accessible_high.is_equal_approx(Color("#4ea5ff")) and not accessible_low.is_equal_approx(standard_low) and not accessible_high.is_equal_approx(standard_high) and clamped_low.is_equal_approx(accessible_low) and clamped_high.is_equal_approx(accessible_high):
 		_pass("waveform uses distinct colorblind palette endpoints and clamps signal quality")
 	else:
 		_fail("waveform colorblind palette or signal-quality clamping failed")
