@@ -484,11 +484,24 @@ func _test_optional_clue_reveal_without_lock_attempt() -> void:
 	console._on_clue_pressed()
 	var clue_can_be_hidden := not label.visible
 	console.free()
-	if wired and hidden_until_requested and clue_revealed and progress_unchanged and lock_still_available and clue_can_be_hidden:
-		_pass("radio console reveals and hides authored clues on demand without a failed lock or progress change")
-	else:
+	if not (wired and hidden_until_requested and clue_revealed and progress_unchanged and lock_still_available and clue_can_be_hidden):
 		_fail("optional clue reveal changed progress, required a lock attempt, or failed to wire/toggle")
+		MessageDB.reset()
+		return
 
+	for message in MessageDB.get_all():
+		MessageDB.record_decode(str(message.get("id", "")))
+	var completed_console: Node = scene.instantiate()
+	Engine.get_main_loop().root.add_child(completed_console)
+	var completed_button: Button = completed_console.get_node("VBox/ClueButton")
+	var completed_label: Label = completed_console.get_node("VBox/ClueLabel")
+	var no_active_clue := completed_button.disabled and completed_button.text == "NO ACTIVE TRANSMISSION" and not completed_label.visible and completed_label.text.is_empty()
+	completed_console.free()
+	MessageDB.reset()
+	if no_active_clue:
+		_pass("radio console reveals and hides authored clues without progress changes and disables clue access after campaign completion")
+	else:
+		_fail("radio console left clue access active after all transmissions were decoded")
 
 func _test_timed_stability_lock() -> void:
 	var radio := RadioModel.new()
