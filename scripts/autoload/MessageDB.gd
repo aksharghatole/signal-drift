@@ -136,9 +136,12 @@ func restore_decoded_ids(ids: Array) -> bool:
 static func validate_message_pack_document(document: Variant) -> bool:
 	if typeof(document) != TYPE_DICTIONARY:
 		return false
-	if not document.has("version") or typeof(document["version"]) != TYPE_INT:
+	if not document.has("version"):
 		return false
-	if document["version"] != 1:
+	var version = document["version"]
+	# JSON has one numeric type; Godot parses integral JSON numbers as floats.
+	# Accept only the exact supported integral value, not fractional versions.
+	if typeof(version) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(version)) or float(version) != 1.0:
 		return false
 	if not document.has("messages") or typeof(document["messages"]) != TYPE_ARRAY:
 		return false
