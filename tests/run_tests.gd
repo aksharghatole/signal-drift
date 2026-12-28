@@ -31,6 +31,7 @@ func run_all() -> int:
 	_test_coarse_scan_rejects_nonfinite_width()
 	_test_coarse_scan_console_feedback()
 	_test_timed_stability_lock()
+	_test_stability_duration_validation_boundaries()
 	_test_stability_rejects_stalled_frame()
 	_test_stability_progress_is_scoped_to_target()
 	_test_timed_stability_console_lifecycle()
@@ -1280,3 +1281,26 @@ func _test_waveform_colorblind_palette() -> void:
 		_pass("waveform uses distinct colorblind palette endpoints and clamps signal quality")
 	else:
 		_fail("waveform colorblind palette or signal-quality clamping failed")
+
+
+## The optional timed-lock duration keeps its inclusive supported bounds.
+func _test_stability_duration_validation_boundaries() -> void:
+	var base := [{"id":"stable", "band":"band_a", "title":"Stable", "body":"Test", "target_freq":40, "target_amp":60, "tolerance":5}]
+	var legacy_without_duration := MessageDB.validate_message_pack(base)
+	var accepted_boundaries := true
+	for duration in [0.5, 10.0]:
+		var candidate: Array = base.duplicate(true)
+		candidate[0]["stability_seconds"] = duration
+		accepted_boundaries = accepted_boundaries and MessageDB.validate_message_pack(candidate)
+	var rejected_values := [0.49, 10.01, NAN, INF, -INF, "1.5", true, null]
+	var rejected_invalid := true
+	for duration in rejected_values:
+		var candidate: Array = base.duplicate(true)
+		candidate[0]["stability_seconds"] = duration
+		if MessageDB.validate_message_pack(candidate):
+			rejected_invalid = false
+			break
+	if legacy_without_duration and accepted_boundaries and rejected_invalid:
+		_pass("timed-lock duration accepts inclusive 0.5–10 second bounds and rejects malformed values while preserving legacy packs")
+	else:
+		_fail("timed-lock duration bounds or legacy default validation changed")
