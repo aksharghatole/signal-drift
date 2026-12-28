@@ -478,7 +478,7 @@ func _test_optional_clue_reveal_without_lock_attempt() -> void:
 	var wired := button.pressed.is_connected(Callable(console, "_on_clue_pressed"))
 	var hidden_until_requested := not label.visible
 	console._on_clue_pressed()
-	var clue_revealed := label.visible and label.text == MessageDB.get_current().get("hint", "")
+	var clue_revealed: bool = label.visible and label.text == str(MessageDB.get_current().get("hint", ""))
 	var progress_unchanged := MessageDB.get_decoded_ids() == decoded_before
 	var lock_still_available := not lock_button.disabled
 	console._on_clue_pressed()
