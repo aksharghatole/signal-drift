@@ -27,6 +27,8 @@ var _cooldown_remaining: float = 0.0
 var _faint_signal_found := false
 var _scan_width := 20.0
 var _stability_seconds := 0.0
+var _application_active := true
+var _window_focused := true
 
 
 func _ready() -> void:
@@ -74,7 +76,8 @@ func _load_current_target() -> void:
 
 func _process(delta: float) -> void:
 	if _stability_seconds > 0.0 and _radio.target != null:
-		var locked := _radio.advance_stability(delta, get_tree().paused)
+		var inactive := get_tree().paused or not _application_active or not _window_focused
+		var locked := _radio.advance_stability(delta, inactive)
 		stability_label.text = "SIGNAL STABLE — %d%%" % int(round(_radio.get_stability_progress() * 100.0))
 		if locked:
 			stability_label.text = "SIGNAL STABLE — LOCKED"
@@ -161,9 +164,17 @@ func _on_hit() -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
-		if _radio != null:
-			_radio.reset_stability()
+	if what == NOTIFICATION_APPLICATION_PAUSED:
+		_application_active = false
+	elif what == NOTIFICATION_APPLICATION_RESUMED:
+		_application_active = true
+	elif what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		_window_focused = false
+	elif what == NOTIFICATION_WM_WINDOW_FOCUS_IN:
+		_window_focused = true
+
+	if (not _application_active or not _window_focused) and _radio != null:
+		_radio.reset_stability()
 
 
 func _on_back_pressed() -> void:
