@@ -39,12 +39,8 @@ func _load() -> void:
 		push_error("MessageDB: invalid JSON in %s" % DATA_PATH)
 		return
 
-	if not parsed.has("messages") or typeof(parsed["messages"]) != TYPE_ARRAY:
-		push_error("MessageDB: missing or invalid 'messages' array")
-		return
-
-	if not validate_message_pack(parsed["messages"]):
-		push_error("MessageDB: message pack contains invalid or duplicate puzzle data")
+	if not validate_message_pack_document(parsed):
+		push_error("MessageDB: unsupported version or invalid message pack")
 		return
 
 	_messages = parsed["messages"]
@@ -134,6 +130,22 @@ func restore_decoded_ids(ids: Array) -> bool:
 			_last_decoded_id = previous_last
 			return false
 	return true
+
+
+## Validates the versioned content document before its messages can drive gameplay.
+static func validate_message_pack_document(document: Variant) -> bool:
+	if typeof(document) != TYPE_DICTIONARY:
+		return false
+	if not document.has("version"):
+		return false
+	var version = document["version"]
+	# JSON has one numeric type; Godot parses integral JSON numbers as floats.
+	# Accept only the exact supported integral value, not fractional versions.
+	if typeof(version) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(version)) or float(version) != 1.0:
+		return false
+	if not document.has("messages") or typeof(document["messages"]) != TYPE_ARRAY:
+		return false
+	return validate_message_pack(document["messages"])
 
 
 ## Validates a content pack before it can drive the receiver.
