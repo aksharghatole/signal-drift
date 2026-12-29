@@ -119,6 +119,7 @@ func reset() -> void:
 	_decoded_ids.clear()
 	_last_decoded_id = ""
 
+
 ## Only restore a valid ordered prefix; roll back any invalid input.
 func restore_decoded_ids(ids: Array) -> bool:
 	var previous := _decoded_ids.duplicate()
@@ -146,6 +147,20 @@ static func validate_message_pack_document(document: Variant) -> bool:
 	if not document.has("messages") or typeof(document["messages"]) != TYPE_ARRAY:
 		return false
 	return validate_message_pack(document["messages"])
+
+
+## Returns true when a clue explicitly includes both hidden tuning coordinates.
+static func _hint_reveals_target_coordinates(hint: String, target_freq: float, target_amp: float) -> bool:
+	var numeric_tokens := RegEx.new()
+	if numeric_tokens.compile("(?<![0-9.])[0-9]+(?:\\.[0-9]+)?(?![0-9.])") != OK:
+		return false
+	var frequency_seen := false
+	var amplitude_seen := false
+	for match in numeric_tokens.search_all(hint):
+		var value := float(match.get_string())
+		frequency_seen = frequency_seen or is_equal_approx(value, target_freq)
+		amplitude_seen = amplitude_seen or is_equal_approx(value, target_amp)
+	return frequency_seen and amplitude_seen
 
 
 ## Validates a content pack before it can drive the receiver.
@@ -197,6 +212,8 @@ static func validate_message_pack(messages: Variant) -> bool:
 		if float(message["target_amp"]) < 0.0 or float(message["target_amp"]) > 100.0:
 			return false
 		if float(message["tolerance"]) <= 0.0 or float(message["tolerance"]) > 20.0:
+			return false
+		if _hint_reveals_target_coordinates(str(message.get("hint", "")), float(message["target_freq"]), float(message["target_amp"])):
 			return false
 		if message.has("stability_seconds"):
 			var stability = message["stability_seconds"]
