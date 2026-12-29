@@ -52,6 +52,7 @@ func run_all() -> int:
 	_test_progression_unlocks_and_completion()
 	_test_codex_shows_only_decoded_messages()
 	_test_save_round_trip_and_erase()
+	_test_legacy_three_message_save_loads_expanded_campaign()
 	_test_invalid_save_preserves_progress()
 	_test_restore_decoded_ids_is_transactional()
 	_test_signal_quality()
@@ -1372,3 +1373,28 @@ func _test_stability_duration_validation_boundaries() -> void:
 		_pass("timed-lock duration accepts inclusive 0.5–10 second bounds and rejects malformed values while preserving legacy packs")
 	else:
 		_fail("timed-lock duration bounds or legacy default validation changed")
+
+
+## A save created before the campaign expansion must unlock the appended transmissions.
+func _test_legacy_three_message_save_loads_expanded_campaign() -> void:
+	MessageDB.reset()
+	var manager_script: GDScript = load("res://scripts/autoload/SaveManager.gd")
+	var manager: Node = manager_script.new()
+	manager.save_path = "user://signal_drift_legacy_save_%d.json" % Time.get_ticks_usec()
+	var legacy_payload := {"version": 1, "decoded_ids": ["msg_001", "msg_002", "msg_003"]}
+	var file := FileAccess.open(manager.save_path, FileAccess.WRITE)
+	var wrote_fixture := file != null
+	if wrote_fixture:
+		file.store_string(JSON.stringify(legacy_payload))
+		file.close()
+	var loaded := wrote_fixture and manager.load_progress()
+	var old_progress_intact := manager.has_session() and MessageDB.get_decoded_ids() == ["msg_001", "msg_002", "msg_003"]
+	var first_appended_message := MessageDB.get_current().get("id") == "msg_004"
+	var appended_progression_works := MessageDB.record_decode("msg_004") and MessageDB.get_current().get("id") == "msg_005"
+	var erased := manager.erase()
+	manager.free()
+	MessageDB.reset()
+	if loaded and old_progress_intact and first_appended_message and appended_progression_works and erased:
+		_pass("legacy three-message save restores intact and unlocks appended campaign transmissions")
+	else:
+		_fail("legacy three-message save did not restore into the expanded campaign")
