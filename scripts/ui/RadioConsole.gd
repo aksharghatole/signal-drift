@@ -21,6 +21,8 @@ const COOLDOWN_SECONDS := 2.0
 @onready var scan_button: Button           = $VBox/ScanButton
 @onready var scan_label: Label             = $VBox/ScanLabel
 @onready var stability_label: Label         = $VBox/StabilityLabel
+@onready var clue_button: Button             = $VBox/ClueButton
+@onready var clue_label: Label               = $VBox/ClueLabel
 
 var _radio: Radio = null
 var _cooldown_remaining: float = 0.0
@@ -39,6 +41,7 @@ func _ready() -> void:
 	lock_button.pressed.connect(_on_lock_pressed)
 	scan_button.pressed.connect(_on_scan_pressed)
 	back_button.pressed.connect(_on_back_pressed)
+	clue_button.pressed.connect(_on_clue_pressed)
 
 	_load_current_target()
 
@@ -55,6 +58,9 @@ func _load_current_target() -> void:
 		scan_button.disabled = true
 		stability_label.visible = false
 		scan_label.text = "NO ACTIVE SIGNAL TO SCAN"
+		clue_button.disabled = true
+		clue_button.text = "NO ACTIVE TRANSMISSION"
+		clue_label.visible = false
 		return
 
 	lock_button.disabled = false
@@ -71,6 +77,11 @@ func _load_current_target() -> void:
 	stability_label.text = "HOLD BOTH DIALS STEADY — 0%" if _stability_seconds > 0.0 else ""
 	scan_button.disabled = false
 	scan_label.text = "COARSE SCAN READY — SWEEP THE FREQUENCY DIAL"
+	var clue := str(msg.get("hint", "")).strip_edges()
+	clue_button.disabled = clue.is_empty()
+	clue_button.text = "REVEAL TRANSMISSION CLUE" if not clue.is_empty() else "NO CLUE AVAILABLE"
+	clue_label.text = ""
+	clue_label.visible = false
 	status_label.text = "%s • %d/%d decoded" % [str(msg.get("band", "band_a")).replace("_", " ").to_upper(), MessageDB.get_decoded_ids().size(), MessageDB.get_count()]
 
 
@@ -121,6 +132,21 @@ func _on_scan_pressed() -> void:
 		scan_label.text = "BAND SCAN: RETURN DETECTED — FINE-TUNE BOTH DIALS"
 	else:
 		scan_label.text = "BAND SCAN: NO RETURN — SWEEP TO ANOTHER BAND"
+
+
+## Optional authored clue: revealing it never attempts a lock or changes progress.
+func _on_clue_pressed() -> void:
+	var msg: Dictionary = MessageDB.get_current()
+	var clue := str(msg.get("hint", "")).strip_edges()
+	if clue.is_empty():
+		clue_label.text = ""
+		clue_label.visible = false
+		clue_button.disabled = true
+		clue_button.text = "NO CLUE AVAILABLE"
+		return
+	clue_label.text = clue
+	clue_label.visible = not clue_label.visible
+	clue_button.text = "HIDE TRANSMISSION CLUE" if clue_label.visible else "REVEAL TRANSMISSION CLUE"
 
 
 func _on_lock_pressed() -> void:
