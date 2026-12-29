@@ -37,6 +37,7 @@ func run_all() -> int:
 	_test_stability_progress_is_scoped_to_target()
 	_test_timed_stability_console_lifecycle()
 	_test_radio_lock_axis_grid()
+	_test_all_campaign_targets_are_solvable()
 
 	# M5 tests
 	_test_messages_json_exists_and_parses()
@@ -1372,3 +1373,45 @@ func _test_stability_duration_validation_boundaries() -> void:
 		_pass("timed-lock duration accepts inclusive 0.5–10 second bounds and rejects malformed values while preserving legacy packs")
 	else:
 		_fail("timed-lock duration bounds or legacy default validation changed")
+
+
+## Exercise every authored target from the real campaign pack, not only synthetic fixtures.
+## This catches content/config regressions that can make a later transmission impossible.
+func _test_all_campaign_targets_are_solvable() -> void:
+	var messages: Array = MessageDB.get_all()
+	var radio := RadioModel.new()
+	var all_targets_solve := messages.size() == 6
+	var timed_target_count := 0
+	for message in messages:
+		var frequency := float(message.get("target_freq", -1.0))
+		var amplitude := float(message.get("target_amp", -1.0))
+		var tolerance := float(message.get("tolerance", -1.0))
+		var stability := float(message.get("stability_seconds", 0.0))
+		radio.set_target(frequency, amplitude, tolerance, stability)
+		radio.freq = frequency
+		radio.amp = amplitude
+		var exact_target_solves := radio.try_lock() == RadioModel.LockResult.HIT
+		radio.freq = frequency + tolerance + 0.01
+		var frequency_miss_rejected := radio.try_lock() == RadioModel.LockResult.MISS
+		radio.freq = frequency
+		radio.amp = amplitude - tolerance - 0.01
+		var amplitude_miss_rejected := radio.try_lock() == RadioModel.LockResult.MISS
+		var timed_target_solves := true
+		if stability > 0.0:
+			timed_target_count += 1
+			radio.amp = amplitude
+			var paused_frame_rejected := not radio.advance_stability(stability, true) and is_zero_approx(radio.get_stability_progress())
+			var frames_needed := int(ceil(stability / 0.25))
+			var completed := false
+			for frame in range(frames_needed):
+				completed = radio.advance_stability(0.25)
+				if completed:
+					break
+			timed_target_solves = paused_frame_rejected and completed and is_equal_approx(radio.get_stability_progress(), 1.0)
+		if not (exact_target_solves and frequency_miss_rejected and amplitude_miss_rejected and timed_target_solves):
+			all_targets_solve = false
+			break
+	if all_targets_solve and timed_target_count > 0:
+		_pass("all six authored campaign targets are lockable, reject just-outside axis values, and timed targets require an unpaused stable hold")
+	else:
+		_fail("an authored campaign target is unsolvable, has an incorrect axis boundary, or bypasses timed stability")
