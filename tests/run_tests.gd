@@ -36,6 +36,7 @@ func run_all() -> int:
 	_test_stability_rejects_stalled_frame()
 	_test_stability_progress_is_scoped_to_target()
 	_test_timed_stability_console_lifecycle()
+	_test_timed_lock_resets_on_transient_dial_drift()
 	_test_radio_lock_axis_grid()
 	_test_all_campaign_targets_are_solvable()
 
@@ -630,6 +631,44 @@ func _test_timed_stability_console_lifecycle() -> void:
 		_pass("timed-lock console blocks manual bypass and resets progress on pause, focus loss, or dial drift")
 	else:
 		_fail("timed-lock console lifecycle, pause reset, or drift reset failed")
+
+
+func _test_timed_lock_resets_on_transient_dial_drift() -> void:
+	MessageDB.reset()
+	for message_id in ["msg_001", "msg_002", "msg_003", "msg_004", "msg_005"]:
+		if not MessageDB.record_decode(message_id):
+			_fail("could not unlock timed stability transmission for dial-drift test")
+			MessageDB.reset()
+			return
+	var scene: PackedScene = load("res://scenes/RadioConsole.tscn")
+	if scene == null:
+		_fail("radio console scene cannot load for transient dial-drift test")
+		MessageDB.reset()
+		return
+	var console: Node = scene.instantiate()
+	Engine.get_main_loop().root.add_child(console)
+	var target_frequency := float(MessageDB.get_current().get("target_freq", -1.0))
+	var target_amplitude := float(MessageDB.get_current().get("target_amp", -1.0))
+	var tolerance := float(MessageDB.get_current().get("tolerance", -1.0))
+	console._process(0.25)
+	var frequency_progress_started := console._radio.get_stability_progress() > 0.0
+	console._on_freq_changed(target_frequency + tolerance + 1.0)
+	var frequency_drift_cleared := is_zero_approx(console._radio.get_stability_progress())
+	console._on_freq_changed(target_frequency)
+	var frequency_return_did_not_restore := is_zero_approx(console._radio.get_stability_progress())
+	console._process(0.25)
+	var second_hold_started := console._radio.get_stability_progress() > 0.0
+	console._on_amp_changed(target_amplitude - tolerance - 1.0)
+	var amplitude_drift_cleared := is_zero_approx(console._radio.get_stability_progress())
+	console._on_amp_changed(target_amplitude)
+	var amplitude_return_did_not_restore := is_zero_approx(console._radio.get_stability_progress())
+	var no_decode := MessageDB.get_decoded_ids().size() == 5 and MessageDB.get_current().get("id") == "msg_006"
+	console.free()
+	MessageDB.reset()
+	if frequency_progress_started and frequency_drift_cleared and frequency_return_did_not_restore and second_hold_started and amplitude_drift_cleared and amplitude_return_did_not_restore and no_decode:
+		_pass("timed lock resets immediately when either dial briefly leaves range, even before the next process frame")
+	else:
+		_fail("transient frequency or amplitude drift incorrectly preserved timed-lock progress")
 
 
 func _new_radio() -> RefCounted:
