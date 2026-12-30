@@ -101,14 +101,26 @@ func _process(delta: float) -> void:
 
 func _on_freq_changed(value: float) -> void:
 	_radio.freq = value
+	_reset_timed_lock_on_dial_drift()
 	freq_value.text = "%d" % int(value)
 	_update_feedback()
 
 
 func _on_amp_changed(value: float) -> void:
 	_radio.amp = value
+	_reset_timed_lock_on_dial_drift()
 	amp_value.text = "%d" % int(value)
 	_update_feedback()
+
+
+## A dial leaving the lock window breaks the continuous-hold requirement immediately,
+## even if the player returns it before the next process frame.
+func _reset_timed_lock_on_dial_drift() -> void:
+	if _stability_seconds <= 0.0 or _radio == null or _radio.target == null:
+		return
+	if not _radio.target.matches(_radio.freq, _radio.amp):
+		_radio.reset_stability()
+		stability_label.text = "HOLD BOTH DIALS STEADY — 0%"
 
 
 func _update_feedback() -> void:
