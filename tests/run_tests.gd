@@ -1319,11 +1319,11 @@ func _test_legacy_three_message_save_loads_expanded_campaign() -> void:
 	if wrote_fixture:
 		file.store_string(JSON.stringify(legacy_payload))
 		file.close()
-	var loaded := wrote_fixture and manager.load_progress()
-	var old_progress_intact := manager.has_session() and MessageDB.get_decoded_ids() == ["msg_001", "msg_002", "msg_003"]
-	var first_appended_message := MessageDB.get_current().get("id") == "msg_004"
-	var appended_progression_works := MessageDB.record_decode("msg_004") and MessageDB.get_current().get("id") == "msg_005"
-	var erased := manager.erase()
+	var loaded: bool = wrote_fixture and manager.load_progress()
+	var old_progress_intact: bool = manager.has_session() and MessageDB.get_decoded_ids() == ["msg_001", "msg_002", "msg_003"]
+	var first_appended_message: bool = MessageDB.get_current().get("id") == "msg_004"
+	var appended_progression_works: bool = MessageDB.record_decode("msg_004") and MessageDB.get_current().get("id") == "msg_005"
+	var erased: bool = manager.erase()
 	manager.free()
 	MessageDB.reset()
 	if loaded and old_progress_intact and first_appended_message and appended_progression_works and erased:
