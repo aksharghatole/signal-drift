@@ -598,6 +598,14 @@ func _test_timed_stability_console_lifecycle() -> void:
 	var manual_lock_blocked: bool = MessageDB.get_decoded_ids().size() == 5 and console.get_node("VBox/StatusLabel").text.contains("Hold both dials steady")
 	console._process(0.25)
 	var progress_started := is_equal_approx(console._radio.get_stability_progress(), 1.0 / 6.0)
+	var tree := console.get_tree()
+	var previous_tree_pause := tree.paused
+	tree.paused = true
+	console._process(0.25)
+	var tree_pause_cleared := is_zero_approx(console._radio.get_stability_progress())
+	console._process(0.25)
+	var remains_tree_paused := is_zero_approx(console._radio.get_stability_progress())
+	tree.paused = previous_tree_pause
 	console._notification(Node.NOTIFICATION_APPLICATION_PAUSED)
 	var pause_cleared := is_zero_approx(console._radio.get_stability_progress())
 	console._process(0.25)
@@ -618,7 +626,7 @@ func _test_timed_stability_console_lifecycle() -> void:
 	var current_unchanged: bool = MessageDB.get_current().get("id") == "msg_006"
 	console.free()
 	MessageDB.reset()
-	if configured and manual_lock_blocked and progress_started and pause_cleared and remains_paused and resumed and focus_cleared and remains_unfocused and focus_resumed and drift_cleared and current_unchanged:
+	if configured and manual_lock_blocked and progress_started and tree_pause_cleared and remains_tree_paused and pause_cleared and remains_paused and resumed and focus_cleared and remains_unfocused and focus_resumed and drift_cleared and current_unchanged:
 		_pass("timed-lock console blocks manual bypass and resets progress on pause, focus loss, or dial drift")
 	else:
 		_fail("timed-lock console lifecycle, pause reset, or drift reset failed")
