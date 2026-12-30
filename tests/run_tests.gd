@@ -650,6 +650,8 @@ func _test_timed_lock_resets_on_transient_dial_drift() -> void:
 	var target_frequency := float(MessageDB.get_current().get("target_freq", -1.0))
 	var target_amplitude := float(MessageDB.get_current().get("target_amp", -1.0))
 	var tolerance := float(MessageDB.get_current().get("tolerance", -1.0))
+	console._on_freq_changed(target_frequency)
+	console._on_amp_changed(target_amplitude)
 	console._process(0.25)
 	var frequency_progress_started := console._radio.get_stability_progress() > 0.0
 	console._on_freq_changed(target_frequency + tolerance + 1.0)
@@ -669,7 +671,6 @@ func _test_timed_lock_resets_on_transient_dial_drift() -> void:
 		_pass("timed lock resets immediately when either dial briefly leaves range, even before the next process frame")
 	else:
 		_fail("transient frequency or amplitude drift incorrectly preserved timed-lock progress")
-
 
 func _new_radio() -> RefCounted:
 	var radio_script: GDScript = load("res://scripts/core/Radio.gd")
