@@ -21,6 +21,8 @@ func _initialize() -> void:
 	partial_coordinate[0]["hint"] = "The frequency return is near 34; keep searching amplitude."
 	var unrelated_numbers: Array = base.duplicate(true)
 	unrelated_numbers[0]["hint"] = "The old note marked channel 92.4; search slowly."
+	var separated_coordinates: Array = base.duplicate(true)
+	separated_coordinates[0]["hint"] = "Log entry 34 was copied from archive 61; no receiver settings are recorded."
 	var decimal_coordinates := [{
 		"id": "test_decimal",
 		"band": "band_a",
@@ -41,7 +43,7 @@ func _initialize() -> void:
 		"target_amp": 61,
 		"tolerance": 6
 	}])
-	var passed := MessagePack.validate_message_pack(base) and not MessagePack.validate_message_pack(explicit_coordinates) and not MessagePack.validate_message_pack(compact_coordinates) and not MessagePack.validate_message_pack(decimal_coordinates) and MessagePack.validate_message_pack(partial_coordinate) and MessagePack.validate_message_pack(unrelated_numbers) and current_pack
+	var passed := MessagePack.validate_message_pack(base) and not MessagePack.validate_message_pack(explicit_coordinates) and not MessagePack.validate_message_pack(compact_coordinates) and not MessagePack.validate_message_pack(decimal_coordinates) and not MessagePack.validate_message_pack(separated_coordinates) and MessagePack.validate_message_pack(partial_coordinate) and MessagePack.validate_message_pack(unrelated_numbers) and current_pack
 	if not passed:
 		push_error("Message pack clue validation leaked a complete tuning solution or rejected a safe clue.")
 		quit(1)
