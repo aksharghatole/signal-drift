@@ -35,3 +35,4 @@ jobs:
             exit 1
           fi
           grep -q 'ALL TESTS PASSED' /tmp/signal-drift-tests.log
+          timeout 30s godot --headless --path . --script tests/test_hint_coordinate_privacy.gd
