@@ -152,7 +152,7 @@ static func validate_message_pack_document(document: Variant) -> bool:
 ## Returns true when a clue explicitly includes both hidden tuning coordinates.
 static func _hint_reveals_target_coordinates(hint: String, target_freq: float, target_amp: float) -> bool:
 	var numeric_tokens := RegEx.new()
-	if numeric_tokens.compile("\\b[0-9]+(?:\\.[0-9]+)?\\b") != OK:
+	if numeric_tokens.compile("(?<![0-9.])[0-9]+(?:\\.[0-9]+)?(?![0-9.])") != OK:
 		return false
 	var frequency_seen := false
 	var amplitude_seen := false
