@@ -653,18 +653,18 @@ func _test_timed_lock_resets_on_transient_dial_drift() -> void:
 	console._on_freq_changed(target_frequency)
 	console._on_amp_changed(target_amplitude)
 	console._process(0.25)
-	var frequency_progress_started := console._radio.get_stability_progress() > 0.0
+	var frequency_progress_started: bool := console._radio.get_stability_progress() > 0.0
 	console._on_freq_changed(target_frequency + tolerance + 1.0)
 	var frequency_drift_cleared := is_zero_approx(console._radio.get_stability_progress())
 	console._on_freq_changed(target_frequency)
 	var frequency_return_did_not_restore := is_zero_approx(console._radio.get_stability_progress())
 	console._process(0.25)
-	var second_hold_started := console._radio.get_stability_progress() > 0.0
+	var second_hold_started: bool := console._radio.get_stability_progress() > 0.0
 	console._on_amp_changed(target_amplitude - tolerance - 1.0)
 	var amplitude_drift_cleared := is_zero_approx(console._radio.get_stability_progress())
 	console._on_amp_changed(target_amplitude)
 	var amplitude_return_did_not_restore := is_zero_approx(console._radio.get_stability_progress())
-	var no_decode := MessageDB.get_decoded_ids().size() == 5 and MessageDB.get_current().get("id") == "msg_006"
+	var no_decode: bool := MessageDB.get_decoded_ids().size() == 5 and MessageDB.get_current().get("id") == "msg_006"
 	console.free()
 	MessageDB.reset()
 	if frequency_progress_started and frequency_drift_cleared and frequency_return_did_not_restore and second_hold_started and amplitude_drift_cleared and amplitude_return_did_not_restore and no_decode:
