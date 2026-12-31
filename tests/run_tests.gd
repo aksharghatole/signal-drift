@@ -36,6 +36,8 @@ func run_all() -> int:
 	_test_stability_rejects_stalled_frame()
 	_test_stability_progress_is_scoped_to_target()
 	_test_timed_stability_console_lifecycle()
+	_test_timed_lock_pause_near_completion_cannot_decode()
+	_test_timed_lock_window_focus_recovery()
 	_test_radio_lock_axis_grid()
 	_test_all_campaign_targets_are_solvable()
 
@@ -630,6 +632,82 @@ func _test_timed_stability_console_lifecycle() -> void:
 		_pass("timed-lock console blocks manual bypass and resets progress on pause, focus loss, or dial drift")
 	else:
 		_fail("timed-lock console lifecycle, pause reset, or drift reset failed")
+
+
+## A pause just before the final stability frame must require a fresh full hold.
+func _test_timed_lock_pause_near_completion_cannot_decode() -> void:
+	MessageDB.reset()
+	for message_id in ["msg_001", "msg_002", "msg_003", "msg_004", "msg_005"]:
+		if not MessageDB.record_decode(message_id):
+			_fail("could not unlock timed transmission for near-completion pause test")
+			MessageDB.reset()
+			return
+	var scene: PackedScene = load("res://scenes/RadioConsole.tscn")
+	if scene == null:
+		_fail("radio console scene cannot load for near-completion pause test")
+		MessageDB.reset()
+		return
+	var console: Node = scene.instantiate()
+	Engine.get_main_loop().root.add_child(console)
+	console._radio.freq = 27.0
+	console._radio.amp = 16.0
+	for frame in range(5):
+		console._process(0.25)
+	var nearly_stable := is_equal_approx(console._radio.get_stability_progress(), 5.0 / 6.0)
+	console._notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	console._process(0.25)
+	var pause_did_not_decode := MessageDB.get_decoded_ids().size() == 5 and is_zero_approx(console._radio.get_stability_progress())
+	console._notification(Node.NOTIFICATION_APPLICATION_RESUMED)
+	for frame in range(5):
+		console._process(0.25)
+	var resumed_hold_still_incomplete := MessageDB.get_decoded_ids().size() == 5 and is_equal_approx(console._radio.get_stability_progress(), 5.0 / 6.0)
+	console._process(0.25)
+	var only_fresh_full_hold_decoded: bool = MessageDB.get_decoded_ids().size() == 6 and MessageDB.get_last_decoded().get("id") == "msg_006"
+	if is_instance_valid(console):
+		console.free()
+	MessageDB.reset()
+	if nearly_stable and pause_did_not_decode and resumed_hold_still_incomplete and only_fresh_full_hold_decoded:
+		_pass("timed transmission cannot decode across a near-completion pause and requires a fresh uninterrupted hold")
+	else:
+		_fail("timed transmission retained near-complete stability across application pause or decoded early")
+
+
+## Losing desktop window focus breaks a timed hold just like app backgrounding.
+func _test_timed_lock_window_focus_recovery() -> void:
+	MessageDB.reset()
+	for message_id in ["msg_001", "msg_002", "msg_003", "msg_004", "msg_005"]:
+		if not MessageDB.record_decode(message_id):
+			_fail("could not unlock timed transmission for window-focus test")
+			MessageDB.reset()
+			return
+	var scene: PackedScene = load("res://scenes/RadioConsole.tscn")
+	if scene == null:
+		_fail("radio console scene cannot load for window-focus test")
+		MessageDB.reset()
+		return
+	var console: Node = scene.instantiate()
+	Engine.get_main_loop().root.add_child(console)
+	console._radio.freq = 27.0
+	console._radio.amp = 16.0
+	for frame in range(3):
+		console._process(0.25)
+	var focus_hold_started: bool = console._radio.get_stability_progress() > 0.0
+	console._notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT)
+	console._process(0.25)
+	var focus_loss_cleared: bool = is_zero_approx(console._radio.get_stability_progress())
+	console._notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_IN)
+	for frame in range(5):
+		console._process(0.25)
+	var resumed_hold_incomplete: bool = MessageDB.get_decoded_ids().size() == 5 and is_equal_approx(console._radio.get_stability_progress(), 5.0 / 6.0)
+	console._process(0.25)
+	var fresh_hold_decoded: bool = MessageDB.get_decoded_ids().size() == 6 and MessageDB.get_last_decoded().get("id") == "msg_006"
+	if is_instance_valid(console):
+		console.free()
+	MessageDB.reset()
+	if focus_hold_started and focus_loss_cleared and resumed_hold_incomplete and fresh_hold_decoded:
+		_pass("timed transmission requires a fresh uninterrupted hold after desktop window focus is lost")
+	else:
+		_fail("desktop window focus loss retained timed stability or decoded the transmission early")
 
 
 func _new_radio() -> RefCounted:
