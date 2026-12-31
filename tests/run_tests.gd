@@ -67,6 +67,7 @@ func run_all() -> int:
 	_test_reduced_motion_preference_persists()
 	_test_colorblind_palette_preference_persists()
 	_test_waveform_colorblind_palette()
+	_test_waveform_reduced_motion_freezes_phase()
 	_test_ambient_mute_and_resume()
 	_test_reading_preference()
 	_test_accessible_message_reveal()
@@ -1338,6 +1339,33 @@ func _test_radio_lock_axis_grid() -> void:
 		_fail("Radio: cleared target retains lock feedback")
 		return
 	_pass("Radio: all 25 axis boundary combinations and target clearing agree")
+
+
+## Reduced-motion mode freezes waveform phase while keeping feedback immediate.
+func _test_waveform_reduced_motion_freezes_phase() -> void:
+	var previous_motion: bool = AudioManager.reduced_motion
+	var waveform_script: GDScript = load("res://scripts/core/WaveformDisplay.gd")
+	if waveform_script == null:
+		_fail("cannot load waveform display for reduced-motion test")
+		AudioManager.reduced_motion = previous_motion
+		return
+	var waveform: Control = waveform_script.new()
+	waveform.set_values(62.0, 44.0, 0.8)
+	waveform._phase = 1.25
+	waveform._display_quality = 0.1
+	AudioManager.reduced_motion = true
+	waveform._process(0.5)
+	var phase_frozen: bool = is_equal_approx(waveform._phase, 1.25)
+	var quality_immediate: bool = is_equal_approx(waveform._display_quality, 0.8)
+	AudioManager.reduced_motion = false
+	waveform._process(0.5)
+	var animation_resumes: bool = waveform._phase > 1.25 and waveform._display_quality > 0.1 and waveform._display_quality < 0.8
+	AudioManager.reduced_motion = previous_motion
+	waveform.free()
+	if phase_frozen and quality_immediate and animation_resumes:
+		_pass("reduced-motion freezes waveform animation but keeps signal feedback immediate and resumes normally")
+	else:
+		_fail("waveform reduced-motion mode animated, delayed feedback, or failed to resume")
 
 
 func _test_waveform_colorblind_palette() -> void:
