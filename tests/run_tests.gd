@@ -31,6 +31,7 @@ func run_all() -> int:
 	_test_coarse_scan_rejects_nonfinite_width()
 	_test_coarse_scan_console_feedback()
 	_test_optional_clue_reveal_without_lock_attempt()
+	_test_clues_remain_available_with_accessibility_modes()
 	_test_timed_stability_lock()
 	_test_stability_duration_validation_boundaries()
 	_test_stability_rejects_stalled_frame()
@@ -505,6 +506,55 @@ func _test_optional_clue_reveal_without_lock_attempt() -> void:
 		_pass("radio console reveals and hides authored clues without progress changes and disables clue access after campaign completion")
 	else:
 		_fail("radio console left clue access active after all transmissions were decoded")
+
+## Every authored clue remains available without audio or waveform motion.
+## Revealing clues must not change campaign progress or require a lock attempt.
+func _test_clues_remain_available_with_accessibility_modes() -> void:
+	var previous_volume: float = AudioManager.master_volume
+	var previous_motion: bool = AudioManager.reduced_motion
+	MessageDB.reset()
+	AudioManager.set_master_volume(0.0)
+	AudioManager.reduced_motion = true
+	var scene: PackedScene = load("res://scenes/RadioConsole.tscn")
+	if scene == null:
+		_fail("radio console scene cannot load for accessible clue coverage")
+		AudioManager.set_master_volume(previous_volume)
+		AudioManager.reduced_motion = previous_motion
+		return
+	var console: Node = scene.instantiate()
+	Engine.get_main_loop().root.add_child(console)
+	var clue_label: Label = console.get_node("VBox/ClueLabel")
+	var all_clues_available := true
+	var checked := 0
+	while checked < MessageDB.get_count():
+		var message: Dictionary = MessageDB.get_current()
+		if message.is_empty():
+			all_clues_available = false
+			break
+		var expected_clue := str(message.get("hint", "")).strip_edges()
+		var progress_before := MessageDB.get_decoded_ids()
+		console._on_clue_pressed()
+		var revealed := clue_label.visible and clue_label.text == expected_clue and not expected_clue.is_empty()
+		var progress_unchanged := MessageDB.get_decoded_ids() == progress_before
+		console._on_clue_pressed()
+		var hidden_again := not clue_label.visible
+		if not (revealed and progress_unchanged and hidden_again):
+			all_clues_available = false
+			break
+		if not MessageDB.record_decode(str(message.get("id", ""))):
+			all_clues_available = false
+			break
+		checked += 1
+	var all_messages_checked := checked == MessageDB.get_count()
+	console.free()
+	MessageDB.reset()
+	AudioManager.set_master_volume(previous_volume)
+	AudioManager.reduced_motion = previous_motion
+	if all_clues_available and all_messages_checked:
+		_pass("all campaign clues remain revealable and progress-neutral with audio muted and reduced motion enabled")
+	else:
+		_fail("an authored clue was unavailable or changed progress under accessible settings")
+
 
 func _test_timed_stability_lock() -> void:
 	var radio := RadioModel.new()
