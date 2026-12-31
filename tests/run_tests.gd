@@ -661,7 +661,7 @@ func _test_timed_lock_pause_near_completion_cannot_decode() -> void:
 		console._process(0.25)
 	var resumed_hold_still_incomplete := MessageDB.get_decoded_ids().size() == 5 and is_equal_approx(console._radio.get_stability_progress(), 5.0 / 6.0)
 	console._process(0.25)
-	var only_fresh_full_hold_decoded := MessageDB.get_decoded_ids().size() == 6 and MessageDB.get_last_decoded().get("id") == "msg_006"
+	var only_fresh_full_hold_decoded: bool = MessageDB.get_decoded_ids().size() == 6 and MessageDB.get_last_decoded().get("id") == "msg_006"
 	if is_instance_valid(console):
 		console.free()
 	MessageDB.reset()
