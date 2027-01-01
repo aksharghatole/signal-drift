@@ -1357,9 +1357,11 @@ func _test_waveform_reduced_motion_freezes_phase() -> void:
 	waveform._process(0.5)
 	var phase_frozen: bool = is_equal_approx(waveform._phase, 1.25)
 	var quality_immediate: bool = is_equal_approx(waveform._display_quality, 0.8)
+	# Change the target after reduced-motion snaps feedback immediately, so normal mode must ease again.
+	waveform.set_values(62.0, 44.0, 0.2)
 	AudioManager.reduced_motion = false
 	waveform._process(0.5)
-	var animation_resumes: bool = waveform._phase > 1.25 and waveform._display_quality > 0.1 and waveform._display_quality < 0.8
+	var animation_resumes: bool = waveform._phase > 1.25 and waveform._display_quality > 0.2 and waveform._display_quality < 0.8
 	AudioManager.reduced_motion = previous_motion
 	waveform.free()
 	if phase_frozen and quality_immediate and animation_resumes:
