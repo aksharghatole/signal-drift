@@ -32,6 +32,7 @@ func run_all() -> int:
 	_test_coarse_scan_console_feedback()
 	_test_optional_clue_reveal_without_lock_attempt()
 	_test_clues_remain_available_with_accessibility_modes()
+	_test_campaign_solvable_with_full_accessibility_modes()
 	_test_timed_stability_lock()
 	_test_stability_duration_validation_boundaries()
 	_test_stability_rejects_stalled_frame()
@@ -554,6 +555,68 @@ func _test_clues_remain_available_with_accessibility_modes() -> void:
 		_pass("all campaign clues remain revealable and progress-neutral with audio muted and reduced motion enabled")
 	else:
 		_fail("an authored clue was unavailable or changed progress under accessible settings")
+
+
+
+## Every authored puzzle remains solvable with audio muted, reduced motion, and
+## the alternate waveform palette enabled at the same time.
+func _test_campaign_solvable_with_full_accessibility_modes() -> void:
+	var previous_volume: float = AudioManager.master_volume
+	var previous_motion: bool = AudioManager.reduced_motion
+	var previous_palette: bool = AudioManager.colorblind_palette
+	AudioManager.set_master_volume(0.0)
+	AudioManager.reduced_motion = true
+	AudioManager.colorblind_palette = true
+
+	var waveform_script: GDScript = load("res://scripts/core/WaveformDisplay.gd")
+	if waveform_script == null:
+		_fail("waveform script cannot load for full-accessibility campaign test")
+		AudioManager.set_master_volume(previous_volume)
+		AudioManager.reduced_motion = previous_motion
+		AudioManager.colorblind_palette = previous_palette
+		return
+	var waveform: Control = waveform_script.new()
+	waveform.set_values(50.0, 50.0, 0.75)
+	waveform._process(0.1)
+	var motion_frozen := is_zero_approx(waveform._phase)
+	var quality_immediate := is_equal_approx(waveform._display_quality, 0.75)
+	var palette_endpoints := waveform.signal_color(0.0).is_equal_approx(Color("#f2c14e")) and waveform.signal_color(1.0).is_equal_approx(Color("#4ea5ff"))
+
+	var messages: Array = MessageDB.get_all()
+	var radio := RadioModel.new()
+	var every_puzzle_solvable := messages.size() == 6
+	var timed_puzzles := 0
+	for message in messages:
+		var duration := float(message.get("stability_seconds", 0.0))
+		radio.set_target(
+			float(message.get("target_freq", -1.0)),
+			float(message.get("target_amp", -1.0)),
+			float(message.get("tolerance", -1.0)),
+			duration
+		)
+		radio.freq = float(message.get("target_freq", -1.0))
+		radio.amp = float(message.get("target_amp", -1.0))
+		var solved := radio.try_lock() == RadioModel.LockResult.HIT
+		if duration > 0.0:
+			timed_puzzles += 1
+			var completed := false
+			for frame in range(int(ceil(duration / 0.25))):
+				completed = radio.advance_stability(0.25)
+				if completed:
+					break
+			solved = solved and completed and is_equal_approx(radio.get_stability_progress(), 1.0)
+		if not solved:
+			every_puzzle_solvable = false
+			break
+
+	waveform.free()
+	AudioManager.set_master_volume(previous_volume)
+	AudioManager.reduced_motion = previous_motion
+	AudioManager.colorblind_palette = previous_palette
+	if every_puzzle_solvable and timed_puzzles > 0 and motion_frozen and quality_immediate and palette_endpoints and is_zero_approx(AudioManager.master_volume - previous_volume):
+		_pass("all campaign puzzles remain solvable with muted audio, reduced motion, and the alternate waveform palette enabled together")
+	else:
+		_fail("full-accessibility campaign coverage found an unsolvable puzzle or incorrect waveform preference behavior")
 
 
 func _test_timed_stability_lock() -> void:
