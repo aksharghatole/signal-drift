@@ -580,7 +580,7 @@ func _test_campaign_solvable_with_full_accessibility_modes() -> void:
 	waveform._process(0.1)
 	var motion_frozen := is_zero_approx(waveform._phase)
 	var quality_immediate := is_equal_approx(waveform._display_quality, 0.75)
-	var palette_endpoints := waveform.signal_color(0.0).is_equal_approx(Color("#f2c14e")) and waveform.signal_color(1.0).is_equal_approx(Color("#4ea5ff"))
+	var palette_endpoints: bool = waveform.signal_color(0.0).is_equal_approx(Color("#f2c14e")) and waveform.signal_color(1.0).is_equal_approx(Color("#4ea5ff"))
 
 	var messages: Array = MessageDB.get_all()
 	var radio := RadioModel.new()
