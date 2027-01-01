@@ -929,17 +929,17 @@ func _test_completed_campaign_save_round_trip() -> void:
 		if not MessageDB.record_decode(message_id):
 			decoded_all = false
 			break
-	var saved := decoded_all and writer.save()
+	var saved: bool = decoded_all and writer.save()
 	MessageDB.reset()
-	var loaded := reader.load_progress()
+	var loaded: bool = reader.load_progress()
 	var restored: bool = loaded \
 		and reader.has_session() \
 		and MessageDB.get_decoded_ids() == expected_ids \
 		and MessageDB.get_decoded_messages().size() == expected_ids.size() \
 		and MessageDB.get_last_decoded().get("id", "") == "msg_006" \
 		and MessageDB.get_current().is_empty()
-	var erased := reader.erase()
-	var clean := not FileAccess.file_exists(reader.save_path) \
+	var erased: bool = reader.erase()
+	var clean: bool = not FileAccess.file_exists(reader.save_path) \
 		and not reader.has_session() \
 		and MessageDB.get_decoded_ids().is_empty()
 	writer.free()
