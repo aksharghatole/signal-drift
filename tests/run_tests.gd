@@ -40,6 +40,7 @@ func run_all() -> int:
 	_test_timed_stability_console_lifecycle()
 	_test_timed_lock_pause_near_completion_cannot_decode()
 	_test_timed_lock_window_focus_recovery()
+	_test_timed_lock_overlapping_pause_and_focus()
 	_test_radio_lock_axis_grid()
 	_test_all_campaign_targets_are_solvable()
 
@@ -760,6 +761,59 @@ func _test_timed_lock_window_focus_recovery() -> void:
 		_pass("timed transmission requires a fresh uninterrupted hold after desktop window focus is lost")
 	else:
 		_fail("desktop window focus loss retained timed stability or decoded the transmission early")
+
+
+## App pause and window focus are independent gates; either one must keep a timed lock reset.
+func _test_timed_lock_overlapping_pause_and_focus() -> void:
+	MessageDB.reset()
+	for message_id in ["msg_001", "msg_002", "msg_003", "msg_004", "msg_005"]:
+		if not MessageDB.record_decode(message_id):
+			_fail("could not unlock timed transmission for overlapping pause/focus test")
+			MessageDB.reset()
+			return
+	var scene: PackedScene = load("res://scenes/RadioConsole.tscn")
+	if scene == null:
+		_fail("radio console scene cannot load for overlapping pause/focus test")
+		MessageDB.reset()
+		return
+	var console: Node = scene.instantiate()
+	Engine.get_main_loop().root.add_child(console)
+	var label: Label = console.get_node("VBox/StabilityLabel")
+	console._radio.freq = 27.0
+	console._radio.amp = 16.0
+	console._process(0.25)
+	var initial_progress := is_equal_approx(console._radio.get_stability_progress(), 1.0 / 6.0)
+	var initial_label_updated := label.text == "SIGNAL STABLE — 17%"
+
+	console._notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT)
+	var focus_loss_cleared_immediately := is_zero_approx(console._radio.get_stability_progress()) and label.text == "HOLD BOTH DIALS STEADY — 0%"
+	console._notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	console._notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_IN)
+	console._process(0.25)
+	var app_pause_still_blocks := is_zero_approx(console._radio.get_stability_progress())
+	console._notification(Node.NOTIFICATION_APPLICATION_RESUMED)
+	console._process(0.25)
+	var focus_resume_starts_fresh := is_equal_approx(console._radio.get_stability_progress(), 1.0 / 6.0)
+
+	console._notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	var app_pause_cleared_label := is_zero_approx(console._radio.get_stability_progress()) and label.text == "HOLD BOTH DIALS STEADY — 0%"
+	console._notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT)
+	console._notification(Node.NOTIFICATION_APPLICATION_RESUMED)
+	console._process(0.25)
+	var focus_loss_still_blocks := is_zero_approx(console._radio.get_stability_progress())
+	console._notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_IN)
+	for frame in range(5):
+		console._process(0.25)
+	var resumed_hold_incomplete := MessageDB.get_decoded_ids().size() == 5 and is_equal_approx(console._radio.get_stability_progress(), 5.0 / 6.0)
+	console._process(0.25)
+	var fresh_hold_decoded := MessageDB.get_decoded_ids().size() == 6 and MessageDB.get_last_decoded().get("id") == "msg_006"
+	if is_instance_valid(console):
+		console.free()
+	MessageDB.reset()
+	if initial_progress and initial_label_updated and focus_loss_cleared_immediately and app_pause_still_blocks and focus_resume_starts_fresh and app_pause_cleared_label and focus_loss_still_blocks and resumed_hold_incomplete and fresh_hold_decoded:
+		_pass("overlapping app-pause and window-focus notifications keep timed locks reset until both gates resume, with immediate label feedback")
+	else:
+		_fail("overlapping app-pause and window-focus notifications allowed stale progress or delayed reset feedback")
 
 
 func _new_radio() -> RefCounted:
