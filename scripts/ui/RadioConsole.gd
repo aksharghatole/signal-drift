@@ -201,6 +201,8 @@ func _notification(what: int) -> void:
 
 	if (not _application_active or not _window_focused) and _radio != null:
 		_radio.reset_stability()
+		if _stability_seconds > 0.0 and is_instance_valid(stability_label):
+			stability_label.text = "HOLD BOTH DIALS STEADY — 0%"
 
 
 func _on_back_pressed() -> void:
