@@ -95,7 +95,10 @@ const MAX_STABILITY_FRAME_DELTA := 0.25
 ## Advance a timed lock only while both dials remain inside the lock window.
 ## Pausing, invalid deltas, and long frame gaps never contribute progress.
 func advance_stability(delta: float, paused: bool = false) -> bool:
-	if target == null or target.stability_seconds <= 0.0:
+	if target == null:
+		return false
+	if not is_finite(target.stability_seconds) or target.stability_seconds <= 0.0:
+		reset_stability()
 		return false
 	if paused or not is_finite(delta) or delta <= 0.0 or delta > MAX_STABILITY_FRAME_DELTA:
 		reset_stability()
@@ -108,7 +111,7 @@ func advance_stability(delta: float, paused: bool = false) -> bool:
 
 
 func get_stability_progress() -> float:
-	if target == null or target.stability_seconds <= 0.0:
+	if target == null or not is_finite(target.stability_seconds) or target.stability_seconds <= 0.0:
 		return 0.0
 	return clampf(target.stability_progress / target.stability_seconds, 0.0, 1.0)
 
