@@ -34,6 +34,7 @@ func run_all() -> int:
 	_test_clues_remain_available_with_accessibility_modes()
 	_test_timed_stability_lock()
 	_test_stability_duration_validation_boundaries()
+	_test_radio_rejects_invalid_stability_durations()
 	_test_stability_rejects_stalled_frame()
 	_test_stability_progress_is_scoped_to_target()
 	_test_timed_stability_console_lifecycle()
@@ -1509,6 +1510,25 @@ func _test_stability_duration_validation_boundaries() -> void:
 		_pass("timed-lock duration accepts inclusive 0.5–10 second bounds and rejects malformed values while preserving legacy packs")
 	else:
 		_fail("timed-lock duration bounds or legacy default validation changed")
+
+
+## The pure radio model must fail closed even when called outside validated message-pack loading.
+func _test_radio_rejects_invalid_stability_durations() -> void:
+	var radio := RadioModel.new()
+	var rejected_all := true
+	for duration in [NAN, INF, -INF, -1.0]:
+		radio.set_target(40.0, 60.0, 5.0, duration)
+		radio.target.stability_progress = 0.25
+		var did_not_complete := not radio.advance_stability(0.1)
+		var progress_cleared := is_zero_approx(radio.target.stability_progress)
+		var progress_reports_zero := is_zero_approx(radio.get_stability_progress())
+		if not (did_not_complete and progress_cleared and progress_reports_zero):
+			rejected_all = false
+			break
+	if rejected_all:
+		_pass("radio model rejects nonfinite and negative timed-lock durations and clears stale progress")
+	else:
+		_fail("invalid timed-lock duration retained progress or exposed a nonzero stability reading")
 
 
 ## Exercise every authored target from the real campaign pack, not only synthetic fixtures.
