@@ -57,6 +57,7 @@ func run_all() -> int:
 	_test_progression_unlocks_and_completion()
 	_test_codex_shows_only_decoded_messages()
 	_test_save_round_trip_and_erase()
+	_test_completed_campaign_save_round_trip()
 	_test_invalid_save_preserves_progress()
 	_test_restore_decoded_ids_is_transactional()
 	_test_signal_quality()
@@ -911,6 +912,44 @@ func _test_save_round_trip_and_erase() -> void:
 		_pass("save round trip restores unlocks and erase removes progress")
 	else:
 		_fail("save round trip or erase failed")
+
+
+## The full expanded campaign must survive the actual versioned save contract.
+func _test_completed_campaign_save_round_trip() -> void:
+	MessageDB.reset()
+	var manager_script: GDScript = load("res://scripts/autoload/SaveManager.gd")
+	var writer: Node = manager_script.new()
+	writer.save_path = "user://signal_drift_complete_campaign_%d.json" % Time.get_ticks_usec()
+	var reader: Node = manager_script.new()
+	reader.save_path = writer.save_path
+	writer._on_game_started()
+
+	var expected_ids: Array[String] = ["msg_001", "msg_002", "msg_003", "msg_004", "msg_005", "msg_006"]
+	var decoded_all := true
+	for message_id in expected_ids:
+		if not MessageDB.record_decode(message_id):
+			decoded_all = false
+			break
+	var saved: bool = decoded_all and writer.save()
+	MessageDB.reset()
+	var loaded: bool = reader.load_progress()
+	var restored: bool = loaded \
+		and reader.has_session() \
+		and MessageDB.get_decoded_ids() == expected_ids \
+		and MessageDB.get_decoded_messages().size() == expected_ids.size() \
+		and MessageDB.get_last_decoded().get("id", "") == "msg_006" \
+		and MessageDB.get_current().is_empty()
+	var erased: bool = reader.erase()
+	var clean: bool = not FileAccess.file_exists(reader.save_path) \
+		and not reader.has_session() \
+		and MessageDB.get_decoded_ids().is_empty()
+	writer.free()
+	reader.free()
+	MessageDB.reset()
+	if saved and restored and erased and clean:
+		_pass("completed six-message campaign survives versioned save/reload with final Codex state intact")
+	else:
+		_fail("completed campaign save/reload lost decoded messages, final state, or erase behavior")
 
 
 func _test_invalid_save_preserves_progress() -> void:
